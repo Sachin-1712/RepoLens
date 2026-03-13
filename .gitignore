@@ -55,9 +55,11 @@ alembic/versions/__pycache__/
 *.fls
 *.fdb_latexmk
 
-# Ignore all PDFs except the required API Documentation
+# Ignore all PDFs except the required submission documents
 *.pdf
-!API_Documentation.pdf
+!api-docs.pdf
+!technical-report.pdf
+!genai-conversation-logs.pdf
 
 # LaTeX files
 *.aux
@@ -67,6 +69,4 @@ alembic/versions/__pycache__/
 *.fls
 *.fdb_latexmk
 
-# Ignore compiled PDFs except the required API Documentation
-*.pdf
-!API_Documentation.pdf
+# (Duplicate block removed)
