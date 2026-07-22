@@ -92,10 +92,19 @@ async def ask_question(
     qa_engine = QAEngine(db)
     qa_result = await qa_engine.answer(repo_id, payload.question)
 
+    if qa_result.get("error"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error": "LLM generation failed.",
+                "sources_retrieved": qa_result["sources"],
+            }
+        )
+
     new_question = Question(
         repository_id=repo_id,
         question_text=payload.question,
-        answer_text=qa_result["answer"] or "LLM generation failed.",
+        answer_text=qa_result["answer"],
         confidence_score=qa_result["confidence_score"],
         sources=qa_result["sources"],
         model_used=qa_result["model_used"],
@@ -104,15 +113,6 @@ async def ask_question(
     db.add(new_question)
     await db.commit()
     await db.refresh(new_question)
-
-    if qa_result.get("error"):
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error": "Local LLM is unavailable (running in lightweight mode).",
-                "sources_retrieved": qa_result["sources"],
-            }
-        )
 
     return _to_response(new_question)
 

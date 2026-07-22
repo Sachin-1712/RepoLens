@@ -11,7 +11,7 @@ import logging
 import time
 from typing import Dict, List, Optional
 
-import httpx
+from app.services.llm import get_llm_provider
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -164,29 +164,9 @@ QUESTION: {question}
 
 ANSWER:"""
 
-    # ── LLM call (Ollama – free & local) ─────────────────
+    # ── LLM call (Gemini API) ─────────────────────────────
 
     async def _generate_answer(self, prompt: str) -> str:
-        """Call Ollama API for text generation."""
-        try:
-            async with httpx.AsyncClient(timeout=180.0) as client:
-                response = await client.post(
-                    f"{settings.OLLAMA_BASE_URL}/api/generate",
-                    json={
-                        "model": settings.LLM_MODEL,
-                        "prompt": prompt,
-                        "stream": False,
-                        "options": {
-                            "temperature": 0.2,
-                            "num_predict": 512,
-                        },
-                    },
-                )
-                response.raise_for_status()
-                return response.json().get("response", "No response generated.")
-        except httpx.ConnectError as exc:
-            logger.warning("LLM connection failed (likely lightweight mode): %s", exc)
-            return None
-        except Exception as exc:
-            logger.error("LLM generation failed: %s", exc)
-            return None
+        """Call Gemini API for text generation."""
+        llm = get_llm_provider()
+        return await llm.generate_answer(prompt)

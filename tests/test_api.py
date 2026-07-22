@@ -22,7 +22,7 @@ def test_root_redirect(client):
     response = client.get("/")
     assert response.status_code == 200
     data = response.json()
-    assert "CodeQuery" in data["message"]
+    assert "RepoLens" in data["message"]
 
 
 def test_create_repository_invalid_url(client):

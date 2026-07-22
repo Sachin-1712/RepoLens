@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>REPOLENS | AI Response</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-bright":"#393939","surface-dim":"#131313","outline-variant":"#494454",
+                        "inverse-surface":"#e2e2e2","tertiary":"#ffba35","tertiary-container":"#bf8600",
+                        "surface-container":"#1f1f1f","on-surface-variant":"#cbc3d7","inverse-primary":"#6a3ed4",
+                        "on-background":"#e2e2e2","on-surface":"#e2e2e2","primary-container":"#9c79ff",
+                        "surface-container-highest":"#353535","primary":"#cebdff","surface":"#131313",
+                        "background":"#131313","surface-tint":"#cebdff","secondary-container":"#26a288",
+                        "on-primary":"#390093","surface-variant":"#353535","surface-container-low":"#1b1b1b",
+                        "error":"#ffb4ab","surface-container-lowest":"#0e0e0e","secondary":"#69dabd",
+                        "outline":"#948ea0","on-primary-container":"#310082","on-tertiary":"#422c00",
+                        "surface-container-high":"#2a2a2a","inverse-on-surface":"#303030",
+                    },
+                    fontFamily: { headline:["Inter"], body:["Inter"], label:["Inter"] },
+                    borderRadius: { DEFAULT:"0.125rem", lg:"0.25rem", xl:"0.5rem", full:"0.75rem" },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="font-body selection:bg-primary/30 selection:text-primary">
+
+<!-- Top Nav -->
+<header class="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 flex justify-between items-center px-10 h-20">
+    <a href="index.html" class="text-xl font-light tracking-[0.3em] text-[#cebdff] no-underline">R E P O L E N S</a>
+    <nav class="hidden md:flex gap-10">
+        <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cbc3d7] hover:text-white transition-colors duration-400" href="repos.html">Repositories</a>
+        <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cebdff] border-b border-[#cebdff] pb-1" href="index.html">Explore</a>
+    </nav>
+    <div class="flex items-center gap-6">
+        <span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">settings</span>
+        <span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">account_circle</span>
+    </div>
+</header>
+
+<div class="flex pt-20 h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="hidden md:flex flex-col py-8 px-4 h-screen w-64 border-r border-white/5 bg-[#0e0e0e] editorial-shadow">
+        <div class="mb-10 px-4">
+            <h2 class="text-lg font-bold tracking-[0.2em] text-[#cebdff]">R E P O L E N S</h2>
+            <p class="text-[10px] tracking-widest uppercase text-[#cbc3d7] opacity-40">Git Intelligence</p>
+        </div>
+        <div class="space-y-6 flex-1">
+            <a data-nav="index.html" class="flex items-center text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 cursor-pointer" href="index.html">
+                <span class="material-symbols-outlined mr-3">explore</span>
+                <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Exploration</span>
+            </a>
+            <a data-nav="repos.html" class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer" href="repos.html">
+                <span class="material-symbols-outlined mr-3">database</span>
+                <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Active Index</span>
+            </a>
+            <a class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer" href="#">
+                <span class="material-symbols-outlined mr-3">tune</span>
+                <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Settings</span>
+            </a>
+        </div>
+        <button onclick="window.location.href='repos.html'" class="mb-8 mx-2 py-3 bg-gradient-to-br from-[#cebdff] to-[#9c79ff] text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/10 cursor-pointer">
+            Index New Repo
+        </button>
+        <div class="border-t border-white/5 pt-6 space-y-4">
+            <a class="flex items-center text-[#cbc3d7] pl-4 opacity-40 hover:opacity-100 transition-all text-[10px] tracking-widest uppercase cursor-pointer" href="/docs" target="_blank">
+                <span class="material-symbols-outlined mr-3 text-sm">menu_book</span> API Docs
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex overflow-hidden bg-black">
+
+        <!-- Response Column -->
+        <section class="flex-1 flex flex-col max-w-2xl mx-auto overflow-hidden">
+
+            <!-- Scrollable conversation thread -->
+            <div id="conversation-thread" class="flex-1 overflow-y-auto px-8 py-12 custom-scrollbar">
+
+                <!-- Loading state -->
+                <div id="response-loading" class="space-y-6">
+                    <div class="skeleton h-4 w-40 mb-2"></div>
+                    <div class="skeleton h-8 w-full mb-4"></div>
+                    <div class="skeleton h-4 w-full"></div>
+                    <div class="skeleton h-4 w-5/6"></div>
+                    <div class="skeleton h-4 w-4/6"></div>
+                    <div class="skeleton h-20 w-full mt-4"></div>
+                </div>
+
+                <!-- Error state -->
+                <div id="response-error" class="hidden text-center py-32 space-y-4">
+                    <span class="material-symbols-outlined text-error/40 text-5xl">error_outline</span>
+                    <p id="error-msg" class="text-on-surface-variant text-sm tracking-widest uppercase">Something went wrong</p>
+                    <a href="index.html" class="inline-block mt-4 px-6 py-2 border border-primary/20 text-[10px] tracking-widest uppercase text-primary hover:bg-primary/10 transition-all no-underline">
+                        Return to Search
+                    </a>
+                </div>
+            </div>
+
+            <!-- Follow-up input bar (pinned to bottom) -->
+            <div id="followup-bar" class="hidden border-t border-white/5 bg-[#0a0a0a] px-8 py-4">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary/40 text-lg">reply</span>
+                    <input id="followup-input" type="text"
+                        placeholder="Ask a follow-up question…"
+                        class="flex-1 bg-transparent border-b border-white/10 focus:border-primary text-on-surface text-sm py-2 outline-none transition-colors duration-500 placeholder:text-on-surface-variant/30 font-['Inter'] tracking-wide"
+                    />
+                    <button id="followup-send" class="p-2 text-primary/40 hover:text-primary hover:bg-primary/10 transition-all rounded-full cursor-pointer" title="Send follow-up">
+                        <span class="material-symbols-outlined">arrow_upward</span>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="followup-repo" class="text-[9px] tracking-widest uppercase text-on-surface-variant/30"></span>
+                    <a href="index.html" class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/30 hover:text-primary transition-colors no-underline">New Topic ↗</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Evidence Side Panel -->
+        <aside id="evidence-panel" class="hidden w-1/2 bg-[#080808] border-l border-white/5 flex flex-col overflow-hidden relative shadow-2xl">
+            <!-- Panel Header -->
+            <div class="h-16 flex items-center justify-between px-8 bg-black/40 backdrop-blur border-b border-white/5">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-lg">data_object</span>
+                    <span class="text-[10px] tracking-widest uppercase text-on-surface">Source Evidence</span>
+                </div>
+                <div id="evidence-count" class="text-[10px] tracking-widest text-primary/60"></div>
+            </div>
+
+            <!-- Evidence Cards -->
+            <div id="evidence-list" class="flex-1 overflow-auto p-8 space-y-6 custom-scrollbar">
+            </div>
+
+            <!-- Cinematic Edge -->
+            <div class="absolute inset-y-0 left-0 w-[1px] bg-gradient-to-b from-transparent via-primary/20 to-transparent"></div>
+        </aside>
+    </main>
+</div>
+
+<!-- Mobile Nav -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center h-16 pb-safe bg-black/80 backdrop-blur-2xl border-t border-white/5 z-50">
+    <a href="index.html" class="flex flex-col items-center justify-center text-[#cebdff] scale-110 transition-transform">
+        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+        <span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Search</span>
+    </a>
+    <a href="repos.html" class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50">
+        <span class="material-symbols-outlined">folder</span>
+        <span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Repos</span>
+    </a>
+</nav>
+
+<!-- Ambient background -->
+<div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
+    <div class="absolute top-1/4 -right-20 w-96 h-96 bg-primary/5 rounded-full blur-[120px]"></div>
+    <div class="absolute bottom-1/4 -left-20 w-96 h-96 bg-secondary/5 rounded-full blur-[120px]"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const params = new URLSearchParams(window.location.search);
+    const questionId = params.get("id");
+
+    const thread = document.getElementById("conversation-thread");
+    const loadingEl = document.getElementById("response-loading");
+    const errorEl = document.getElementById("response-error");
+    const evidencePanel = document.getElementById("evidence-panel");
+    const followupBar = document.getElementById("followup-bar");
+    const followupInput = document.getElementById("followup-input");
+    const followupSend = document.getElementById("followup-send");
+
+    let currentRepoId = null;   // set from the first response
+    let turnNumber = 0;         // conversation turn counter
+
+    if (!questionId) {
+        loadingEl.classList.add("hidden");
+        errorEl.classList.remove("hidden");
+        document.getElementById("error-msg").textContent = "No question ID provided";
+        return;
+    }
+
+    /* ── Build a Q&A turn in the conversation thread ── */
+    function appendTurn(q, isFollowUp = false) {
+        turnNumber++;
+        const modelLabel = q.model_used || "AI";
+
+        const turnEl = document.createElement("div");
+        turnEl.className = "animate-fade-in";
+        turnEl.style.animationDelay = "0ms";
+
+        // Separator between turns
+        const separatorHtml = isFollowUp
+            ? `<div class="border-t border-white/5 my-12"></div>`
+            : ``;
+
+        turnEl.innerHTML = `
+            ${separatorHtml}
+            <!-- Question -->
+            <div class="mb-8">
+                <span class="text-[10px] tracking-[0.3em] uppercase text-primary/60 mb-2 block">
+                    ${isFollowUp ? `Follow-up #${turnNumber - 1}` : 'Intelligence Output'} // ${modelLabel}
+                </span>
+                <h2 class="${isFollowUp ? 'text-2xl' : 'text-4xl'} font-light tracking-tight text-on-surface leading-tight mb-4">
+                    ${escapeHtml(q.question)}
+                </h2>
+            </div>
+
+            <!-- Answer -->
+            <div class="md-content">${renderMarkdown(q.answer)}</div>
+
+            <!-- Meta row -->
+            <div class="mt-8 flex items-center gap-4 text-[10px] tracking-widest uppercase text-on-surface-variant/40">
+                ${q.confidence_score ? `<span class="text-secondary/60">Confidence: ${(q.confidence_score * 100).toFixed(0)}%</span>` : ''}
+                ${q.processing_time_ms ? `<span>${(q.processing_time_ms / 1000).toFixed(1)}s</span>` : ''}
+                <button class="copy-btn p-1 hover:bg-surface-container-high text-on-surface-variant/40 hover:text-on-surface transition-all rounded-full cursor-pointer ml-auto" title="Copy answer">
+                    <span class="material-symbols-outlined text-base">content_copy</span>
+                </button>
+            </div>
+        `;
+
+        // Wire copy button
+        turnEl.querySelector(".copy-btn").addEventListener("click", () => {
+            navigator.clipboard.writeText(q.answer || "").then(() => showToast("Copied to clipboard", "success"));
+        });
+
+        thread.appendChild(turnEl);
+
+        // Scroll to the new turn
+        requestAnimationFrame(() => {
+            turnEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+
+    /* ── Update the evidence panel ── */
+    function updateEvidence(sources) {
+        if (!sources || sources.length === 0) return;
+
+        evidencePanel.classList.remove("hidden");
+        evidencePanel.classList.add("flex");
+        document.getElementById("evidence-count").textContent = `${sources.length} sources`;
+
+        const listEl = document.getElementById("evidence-list");
+        listEl.innerHTML = sources.map((src, i) => `
+            <div class="bg-surface-container-low p-6 border-l ${i % 2 === 0 ? 'border-primary/20' : 'border-secondary/20'} relative group hover:bg-surface-container-high transition-all duration-500 animate-fade-in" style="animation-delay: ${i * 100}ms">
+                <span class="absolute top-4 right-4 text-[9px] tracking-widest ${i % 2 === 0 ? 'text-primary/40 group-hover:text-primary' : 'text-secondary/40 group-hover:text-secondary'} transition-colors">EVIDENCE_${String(i + 1).padStart(2, "0")}</span>
+
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="material-symbols-outlined text-sm ${i % 2 === 0 ? 'text-primary' : 'text-secondary'}">description</span>
+                    <span class="text-on-surface text-sm font-medium">${escapeHtml(src.file)}</span>
+                </div>
+
+                <div class="flex items-center gap-4 mb-4 text-[9px] tracking-widest text-on-surface-variant/40 uppercase">
+                    <span>Lines ${src.line_start}–${src.line_end}</span>
+                    <span>Relevance: ${(src.relevance_score * 100).toFixed(0)}%</span>
+                </div>
+
+                ${src.snippet ? `
+                    <div class="bg-[#050505] p-4 font-mono text-xs leading-relaxed text-[#a9b1d6] overflow-x-auto custom-scrollbar">
+                        <pre class="whitespace-pre-wrap">${escapeHtml(src.snippet)}</pre>
+                    </div>
+                ` : ''}
+            </div>
+        `).join("");
+    }
+
+    /* ── Submit a follow-up question ── */
+    async function submitFollowUp() {
+        const text = followupInput.value.trim();
+        if (!text || !currentRepoId) return;
+
+        // Disable input during request
+        followupInput.disabled = true;
+        followupSend.disabled = true;
+        followupInput.value = "";
+
+        // Show a temporary loading indicator in the thread
+        const loadingTurn = document.createElement("div");
+        loadingTurn.className = "animate-fade-in";
+        loadingTurn.innerHTML = `
+            <div class="border-t border-white/5 my-12"></div>
+            <div class="mb-4">
+                <span class="text-[10px] tracking-[0.3em] uppercase text-primary/60 mb-2 block">Thinking…</span>
+                <h2 class="text-2xl font-light tracking-tight text-on-surface leading-tight mb-4">${escapeHtml(text)}</h2>
+            </div>
+            <div class="space-y-3">
+                <div class="skeleton h-4 w-full"></div>
+                <div class="skeleton h-4 w-5/6"></div>
+                <div class="skeleton h-4 w-4/6"></div>
+            </div>
+        `;
+        thread.appendChild(loadingTurn);
+        loadingTurn.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        try {
+            const result = await askQuestion(currentRepoId, text);
+            // Remove loading indicator
+            thread.removeChild(loadingTurn);
+
+            // Append the real answer
+            appendTurn(result, true);
+            updateEvidence(result.sources);
+        } catch (e) {
+            thread.removeChild(loadingTurn);
+            showToast(e.message || "Failed to get answer", "error");
+        } finally {
+            followupInput.disabled = false;
+            followupSend.disabled = false;
+            followupInput.focus();
+        }
+    }
+
+    // Wire follow-up events
+    followupSend.addEventListener("click", submitFollowUp);
+    followupInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitFollowUp(); }
+    });
+
+    /* ── Load the initial question ── */
+    try {
+        const q = await fetchQuestion(questionId);
+        loadingEl.classList.add("hidden");
+
+        // Store repo ID for follow-ups
+        currentRepoId = q.repository_id;
+
+        // Show the follow-up bar now that we know the repo
+        followupBar.classList.remove("hidden");
+        document.getElementById("followup-repo").textContent = `Repo #${currentRepoId}`;
+
+        // Render first turn
+        appendTurn(q, false);
+        updateEvidence(q.sources);
+
+    } catch (e) {
+        loadingEl.classList.add("hidden");
+        errorEl.classList.remove("hidden");
+        document.getElementById("error-msg").textContent = e.message || "Failed to load response";
+    }
+});
+</script>
+</body>
+</html>

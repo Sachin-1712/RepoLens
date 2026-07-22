@@ -4,7 +4,7 @@ Stores parsed code fragments and their vector embeddings for RAG retrieval.
 """
 
 from sqlalchemy import (
-    Column, Integer, String, Text, DateTime, ForeignKey, CheckConstraint, func
+    Column, Integer, String, Text, DateTime, ForeignKey, CheckConstraint, func, Index
 )
 from sqlalchemy.orm import relationship
 from pgvector.sqlalchemy import Vector
@@ -43,11 +43,18 @@ class CodeChunk(Base):
         DateTime, nullable=False, server_default=func.now()
     )
 
-    # ── Constraints ──────────────────────────────────────
+    # ── Constraints & Indexes ────────────────────────────
     __table_args__ = (
         CheckConstraint(
             "line_start <= line_end",
             name="valid_lines",
+        ),
+        Index(
+            "ix_code_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
     )
 

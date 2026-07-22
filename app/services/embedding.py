@@ -1,8 +1,8 @@
 """
 Embedding service – generates vector embeddings for code chunks.
 
-Uses the free `sentence-transformers/all-MiniLM-L6-v2` model by default
-(384-dimensional vectors). Can be swapped to OpenAI by setting OPENAI_API_KEY.
+Uses the free `sentence-transformers/all-MiniLM-L6-v2` model by default via fastembed
+(384-dimensional vectors).
 """
 
 import logging
@@ -20,14 +20,14 @@ class EmbeddingService:
 
     @classmethod
     def _get_model(cls):
-        """Lazy-load the sentence-transformers model."""
+        """Lazy-load the fastembed model."""
         if cls._model is None:
-            from sentence_transformers import SentenceTransformer
+            from fastembed import TextEmbedding
 
             logger.info(
                 "Loading embedding model: %s", settings.EMBEDDING_MODEL
             )
-            cls._model = SentenceTransformer(settings.EMBEDDING_MODEL)
+            cls._model = TextEmbedding(model_name=settings.EMBEDDING_MODEL)
             logger.info("Embedding model loaded successfully")
         return cls._model
 
@@ -35,8 +35,9 @@ class EmbeddingService:
     def generate_embedding(cls, text: str) -> List[float]:
         """Generate a single embedding vector."""
         model = cls._get_model()
-        embedding = model.encode(text, normalize_embeddings=True)
-        return embedding.tolist()
+        # fastembed returns a generator of numpy arrays
+        embeddings = list(model.embed([text]))
+        return embeddings[0].tolist()
 
     @classmethod
     def generate_embeddings_batch(
@@ -52,10 +53,8 @@ class EmbeddingService:
 
         for i in range(0, len(texts), batch_size):
             batch = texts[i : i + batch_size]
-            embeddings = model.encode(
-                batch, normalize_embeddings=True, show_progress_bar=False
-            )
-            all_embeddings.extend(embeddings.tolist())
+            embeddings = list(model.embed(batch))
+            all_embeddings.extend([e.tolist() for e in embeddings])
 
             logger.debug(
                 "Embedded batch %d/%d",

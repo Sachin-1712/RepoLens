@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════════╗
-# ║  CodeQuery API – Multi-stage Dockerfile                 ║
+# ║  RepoLens – Multi-stage Dockerfile                      ║
 # ╚══════════════════════════════════════════════════════════╝
 
 FROM python:3.12-slim AS base
@@ -22,12 +22,16 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
-# ── Copy application code ───────────────────────────────
-COPY . .
+# ── Create non-root user and directories ────────────────
+RUN useradd -m appuser \
+    && mkdir -p /tmp/codequery_repos \
+    && chown -R appuser:appuser /app /tmp/codequery_repos
 
-# ── Create directories ──────────────────────────────────
-RUN mkdir -p /tmp/codequery_repos
+# ── Copy application code ───────────────────────────────
+COPY --chown=appuser:appuser . .
+
+USER appuser
 
 # ── Default command: run the API server ──────────────────
-EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+EXPOSE 8080
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

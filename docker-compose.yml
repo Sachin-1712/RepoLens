@@ -1,6 +1,6 @@
 # ╔══════════════════════════════════════════════════════════════╗
-# ║  CodeQuery API – Docker Compose                             ║
-# ║  Services: API, Celery Worker, PostgreSQL, Redis, Ollama    ║
+# ║  RepoLens – Docker Compose                                   ║
+# ║  Services: API, Celery Worker, PostgreSQL, Redis             ║
 # ╚══════════════════════════════════════════════════════════════╝
 
 services:
@@ -8,12 +8,11 @@ services:
   # ── FastAPI Application ───────────────────────────────
   api:
     build: .
-    container_name: codequery-api
+    container_name: repolens-api
     command: >
       uvicorn app.main:app
       --host 0.0.0.0
       --port 8000
-      --reload
     ports:
       - "8000:8000"
     volumes:
@@ -24,7 +23,6 @@ services:
       - DATABASE_URL=postgresql+asyncpg://codequery:codequery@db:5432/codequery
       - DATABASE_URL_SYNC=postgresql://codequery:codequery@db:5432/codequery
       - REDIS_URL=redis://redis:6379/0
-      - OLLAMA_BASE_URL=http://ollama:11434
     depends_on:
       db:
         condition: service_healthy
@@ -33,7 +31,7 @@ services:
   # ── Celery Background Worker ──────────────────────────
   worker:
     build: .
-    container_name: codequery-worker
+    container_name: repolens-worker
     profiles: ["async"]
     command: >
       celery -A app.tasks.analysis:celery_app worker
@@ -47,7 +45,6 @@ services:
       - DATABASE_URL=postgresql+asyncpg://codequery:codequery@db:5432/codequery
       - DATABASE_URL_SYNC=postgresql://codequery:codequery@db:5432/codequery
       - REDIS_URL=redis://redis:6379/0
-      - OLLAMA_BASE_URL=http://ollama:11434
     depends_on:
       db:
         condition: service_healthy
@@ -58,7 +55,7 @@ services:
   # ── PostgreSQL + pgvector ─────────────────────────────
   db:
     image: pgvector/pgvector:pg16
-    container_name: codequery-db
+    container_name: repolens-db
     environment:
       POSTGRES_USER: codequery
       POSTGRES_PASSWORD: codequery
@@ -77,7 +74,7 @@ services:
   # ── Redis (Celery broker + result backend) ────────────
   redis:
     image: redis:7-alpine
-    container_name: codequery-redis
+    container_name: repolens-redis
     profiles: ["async"]
     ports:
       - "6379:6379"
@@ -90,19 +87,7 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # ── Ollama (free local LLM) ──────────────────────────
-  ollama:
-    image: ollama/ollama:latest
-    container_name: codequery-ollama
-    profiles: ["llm"]
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_models:/root/.ollama
-    restart: unless-stopped
-
 volumes:
   pgdata:
   redisdata:
   repo_clones:
-  ollama_models:

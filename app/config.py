@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     """Central configuration sourced from environment variables."""
 
     # ── App ──────────────────────────────────────────────
-    APP_NAME: str = "CodeQuery API"
+    APP_NAME: str = "RepoLens"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
 
@@ -23,15 +23,14 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://redis:6379/0"
 
     # ── AI / Embeddings ──────────────────────────────────
-    # We default to a free, local model via HuggingFace sentence-transformers.
-    # Switch to OpenAI by setting OPENAI_API_KEY.
-    OPENAI_API_KEY: str = ""
-    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"  # free HuggingFace model
+    # Switch to Vertex AI in production or Gemini API Key in dev.
+    GEMINI_API_KEY: str = ""
+    USE_VERTEX_AI: bool = False
+    GCP_PROJECT: str = ""
+    GCP_LOCATION: str = "us-central1"
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"  # fastembed supported model
     EMBEDDING_DIMENSION: int = 384  # dimension for all-MiniLM-L6-v2
-    LLM_MODEL: str = "mistral"  # Ollama model name (free, local)
-
-    # ── Ollama (free local LLM) ──────────────────────────
-    OLLAMA_BASE_URL: str = "http://ollama:11434"
+    LLM_MODEL: str = "gemini-2.5-flash"  # Gemini model name
 
     # ── Git clone directory ──────────────────────────────
     CLONE_DIR: str = "/tmp/codequery_repos"

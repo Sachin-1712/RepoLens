@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>REPOLENS | Repository Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-error": "#690005",
+                        "on-primary-fixed": "#21005d",
+                        "on-secondary-container": "#003026",
+                        "surface-bright": "#393939",
+                        "tertiary-fixed-dim": "#ffba35",
+                        "surface-dim": "#131313",
+                        "outline-variant": "#494454",
+                        "inverse-surface": "#e2e2e2",
+                        "tertiary": "#ffba35",
+                        "tertiary-container": "#bf8600",
+                        "surface-container": "#1f1f1f",
+                        "on-surface-variant": "#cbc3d7",
+                        "inverse-primary": "#6a3ed4",
+                        "on-background": "#e2e2e2",
+                        "secondary-fixed-dim": "#69dabd",
+                        "on-surface": "#e2e2e2",
+                        "primary-container": "#9c79ff",
+                        "surface-container-highest": "#353535",
+                        "on-tertiary-fixed-variant": "#5f4100",
+                        "primary": "#cebdff",
+                        "error-container": "#93000a",
+                        "surface": "#131313",
+                        "on-secondary": "#00382d",
+                        "background": "#131313",
+                        "surface-tint": "#cebdff",
+                        "primary-fixed": "#e8ddff",
+                        "secondary-container": "#26a288",
+                        "on-primary": "#390093",
+                        "on-error-container": "#ffdad6",
+                        "surface-variant": "#353535",
+                        "surface-container-low": "#1b1b1b",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed-variant": "#005142",
+                        "surface-container-lowest": "#0e0e0e",
+                        "secondary-fixed": "#86f7d8",
+                        "on-primary-fixed-variant": "#511dbc",
+                        "on-primary-container": "#310082",
+                        "secondary": "#69dabd",
+                        "outline": "#948ea0",
+                        "tertiary-fixed": "#ffdeac",
+                        "on-tertiary": "#422c00",
+                        "on-secondary-fixed": "#002019",
+                        "primary-fixed-dim": "#cebdff",
+                        "surface-container-high": "#2a2a2a",
+                        "inverse-on-surface": "#303030",
+                        "on-tertiary-container": "#3a2600",
+                        "on-tertiary-fixed": "#281900"
+                    },
+                    fontFamily: {
+                        "headline": ["Inter"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        .sweeping-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #cebdff, transparent);
+            width: 100%;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+        }
+        .status-glow-green {
+            box-shadow: 0 0 8px #69dabd;
+        }
+        .status-glow-pulse {
+            box-shadow: 0 0 8px #ffba35;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body class="bg-[#000000] text-on-surface font-body selection:bg-primary/30">
+<!-- Top Navigation Shell -->
+<nav class="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 flex justify-between items-center w-full px-10 h-20">
+<div class="text-xl font-light tracking-[0.3em] text-[#cebdff]">R E P O L E N S</div>
+<div class="hidden md:flex gap-12 items-center">
+<a class="text-[#cebdff] border-b border-[#cebdff] pb-1 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="#">Repositories</a>
+<a class="text-[#cbc3d7] hover:text-white transition-colors duration-400 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="#">Indexing</a>
+<a class="text-[#cbc3d7] hover:text-white transition-colors duration-400 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="#">History</a>
+</div>
+<div class="flex items-center gap-6">
+<span class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">settings</span>
+<span class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">account_circle</span>
+</div>
+</nav>
+<div class="flex min-h-screen pt-20">
+<!-- Side Navigation Shell -->
+<aside class="hidden md:flex flex-col py-8 px-4 h-[calc(100vh-5rem)] w-64 border-r border-white/5 bg-[#0e0e0e] sticky top-20 shadow-[0_0_60px_rgba(206,189,255,0.04)]">
+<div class="mb-10 px-4">
+<div class="text-lg font-bold tracking-[0.2em] text-[#cebdff]">R E P O L E N S</div>
+<div class="text-[10px] tracking-widest uppercase opacity-40 text-[#cebdff]">Git Intelligence</div>
+</div>
+<nav class="flex-1 space-y-8">
+<div class="space-y-4">
+<a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
+<span class="material-symbols-outlined text-sm">explore</span> Exploration
+                    </a>
+<a class="flex items-center gap-3 text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 font-['Inter'] tracking-widest uppercase text-[10px]" href="#">
+<span class="material-symbols-outlined text-sm">database</span> Active Index
+                    </a>
+<a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
+<span class="material-symbols-outlined text-sm">history</span> Commit History
+                    </a>
+<a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
+<span class="material-symbols-outlined text-sm">tune</span> Settings
+                    </a>
+</div>
+<div class="pt-6">
+<button class="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary-container py-3 px-4 font-['Inter'] tracking-widest uppercase text-[10px] font-bold rounded-sm shadow-lg shadow-primary/10">
+                        Index New Repo
+                    </button>
+</div>
+</nav>
+<div class="border-t border-white/5 pt-6 space-y-4">
+<a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-40 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
+<span class="material-symbols-outlined text-sm">menu_book</span> Documentation
+                </a>
+<a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-40 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
+<span class="material-symbols-outlined text-sm">help_outline</span> Support
+                </a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 bg-[#000000] p-8 md:p-16 overflow-y-auto">
+<header class="mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8">
+<div>
+<h1 class="text-5xl md:text-7xl font-thin tracking-[0.25em] text-on-surface uppercase mb-4 leading-tight">
+                        Managed<br/><span class="text-primary font-bold">Archives</span>
+</h1>
+<p class="text-on-surface-variant max-w-md tracking-wide leading-relaxed font-light">
+                        Real-time visualization of indexed computational entities and neural repository mappings.
+                    </p>
+</div>
+<div class="text-right hidden md:block">
+<div class="text-[10px] tracking-[0.4em] uppercase text-primary/60 mb-1">Global Load</div>
+<div class="text-3xl font-light tracking-widest">24.8 <span class="text-sm opacity-30">TB</span></div>
+</div>
+</header>
+<!-- Repository List Section -->
+<section class="space-y-12">
+<!-- Repo Item 01 -->
+<div class="group relative py-10 border-b border-white/5 hover:bg-surface-container-low transition-colors duration-700 px-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+<div class="flex items-center gap-8">
+<span class="text-[10px] tracking-widest opacity-20 font-bold">01</span>
+<div>
+<h3 class="text-2xl md:text-3xl font-light tracking-[0.2em] uppercase text-on-surface group-hover:text-primary transition-colors duration-500">core-engine-v4</h3>
+<div class="flex items-center gap-3 mt-2">
+<div class="w-1.5 h-1.5 rounded-full bg-secondary status-glow-green"></div>
+<span class="text-[9px] tracking-[0.2em] uppercase text-secondary">Synced</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 ml-4">Last update: 2m ago</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-12">
+<div class="text-right">
+<div class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 mb-1">Commits</div>
+<div class="text-lg font-light tracking-widest">1,402</div>
+</div>
+<div class="text-right">
+<div class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 mb-1">Integrity</div>
+<div class="text-lg font-light tracking-widest text-secondary">99.9%</div>
+</div>
+<span class="material-symbols-outlined text-primary/30 group-hover:text-primary transition-colors cursor-pointer">arrow_forward_ios</span>
+</div>
+</div>
+<div class="sweeping-line opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+</div>
+<!-- Repo Item 02 - Indexing State -->
+<div class="group relative py-10 border-b border-white/5 hover:bg-surface-container-low transition-colors duration-700 px-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+<div class="flex items-center gap-8">
+<span class="text-[10px] tracking-widest opacity-20 font-bold">02</span>
+<div>
+<h3 class="text-2xl md:text-3xl font-light tracking-[0.2em] uppercase text-on-surface group-hover:text-primary transition-colors duration-500">neural-assets-beta</h3>
+<div class="flex items-center gap-3 mt-2">
+<div class="w-1.5 h-1.5 rounded-full bg-tertiary status-glow-pulse"></div>
+<span class="text-[9px] tracking-[0.2em] uppercase text-tertiary">Indexing</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 ml-4">Vectorizing patterns...</span>
+</div>
+</div>
+</div>
+<div class="w-full md:w-64">
+<div class="flex justify-between mb-2">
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/60">Progress</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-primary">64.2%</span>
+</div>
+<div class="h-px w-full bg-white/5 relative overflow-hidden">
+<div class="absolute inset-y-0 left-0 bg-primary w-[64.2%] shadow-[0_0_10px_#cebdff]"></div>
+</div>
+</div>
+</div>
+<!-- Luxury Loading Line -->
+<div class="absolute bottom-0 left-0 w-full h-[1px] bg-white/5 overflow-hidden">
+<div class="h-full bg-primary/40 animate-[shimmer_2s_infinite]" style="width: 30%; transform: translateX(-100%); animation: sweep 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;"></div>
+</div>
+<style>
+                        @keyframes sweep {
+                            0% { transform: translateX(-100%); }
+                            100% { transform: translateX(400%); }
+                        }
+                    </style>
+</div>
+<!-- Repo Item 03 -->
+<div class="group relative py-10 border-b border-white/5 hover:bg-surface-container-low transition-colors duration-700 px-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+<div class="flex items-center gap-8">
+<span class="text-[10px] tracking-widest opacity-20 font-bold">03</span>
+<div>
+<h3 class="text-2xl md:text-3xl font-light tracking-[0.2em] uppercase text-on-surface group-hover:text-primary transition-colors duration-500">infra-shadow-mesh</h3>
+<div class="flex items-center gap-3 mt-2">
+<div class="w-1.5 h-1.5 rounded-full bg-secondary status-glow-green"></div>
+<span class="text-[9px] tracking-[0.2em] uppercase text-secondary">Synced</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 ml-4">Static state reached</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-12">
+<div class="text-right">
+<div class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 mb-1">Commits</div>
+<div class="text-lg font-light tracking-widest">48</div>
+</div>
+<div class="text-right">
+<div class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 mb-1">Integrity</div>
+<div class="text-lg font-light tracking-widest text-secondary">100%</div>
+</div>
+<span class="material-symbols-outlined text-primary/30 group-hover:text-primary transition-colors cursor-pointer">arrow_forward_ios</span>
+</div>
+</div>
+<div class="sweeping-line opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+</div>
+<!-- Repo Item 04 - Indexing State -->
+<div class="group relative py-10 border-b border-white/5 hover:bg-surface-container-low transition-colors duration-700 px-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+<div class="flex items-center gap-8">
+<span class="text-[10px] tracking-widest opacity-20 font-bold">04</span>
+<div>
+<h3 class="text-2xl md:text-3xl font-light tracking-[0.2em] uppercase text-on-surface group-hover:text-primary transition-colors duration-500">legacy-cold-storage</h3>
+<div class="flex items-center gap-3 mt-2">
+<div class="w-1.5 h-1.5 rounded-full bg-tertiary status-glow-pulse"></div>
+<span class="text-[9px] tracking-[0.2em] uppercase text-tertiary">Queued</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 ml-4">Waiting for thermal slot</span>
+</div>
+</div>
+</div>
+<div class="w-full md:w-64">
+<div class="flex justify-between mb-2">
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/60">Progress</span>
+<span class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40">0.0%</span>
+</div>
+<div class="h-px w-full bg-white/5 relative overflow-hidden"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom Metric Card -->
+<footer class="mt-32 grid grid-cols-1 md:grid-cols-3 gap-px bg-white/5 border border-white/5">
+<div class="bg-black p-10">
+<div class="text-[9px] tracking-[0.4em] uppercase text-primary/60 mb-4">Total Repositories</div>
+<div class="text-4xl font-thin tracking-widest">124</div>
+</div>
+<div class="bg-black p-10">
+<div class="text-[9px] tracking-[0.4em] uppercase text-primary/60 mb-4">Active Indexing</div>
+<div class="text-4xl font-thin tracking-widest text-tertiary">02</div>
+</div>
+<div class="bg-black p-10">
+<div class="text-[9px] tracking-[0.4em] uppercase text-primary/60 mb-4">Sync Reliability</div>
+<div class="text-4xl font-thin tracking-widest text-secondary">99.98%</div>
+</div>
+</footer>
+</main>
+</div>
+<!-- Bottom Navigation (Mobile) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center h-16 pb-safe bg-black/80 backdrop-blur-2xl border-t border-white/5 z-50">
+<a class="flex flex-col items-center justify-center text-[#cebdff] scale-110 transition-transform" href="#">
+<span class="material-symbols-outlined">folder</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Repo</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50" href="#">
+<span class="material-symbols-outlined">auto_awesome</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Index</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50" href="#">
+<span class="material-symbols-outlined">work_history</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">History</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">User</span>
+</a>
+</nav>
+<!-- Contextual FAB (Only on relevant pages) -->
+<button class="fixed bottom-10 right-10 w-16 h-16 bg-gradient-to-br from-primary to-primary-container text-on-primary-container flex items-center justify-center shadow-2xl shadow-primary/40 rounded-sm z-40 group hover:scale-105 transition-transform duration-300">
+<span class="material-symbols-outlined transition-transform duration-500 group-hover:rotate-90">add</span>
+</button>
+</body></html>

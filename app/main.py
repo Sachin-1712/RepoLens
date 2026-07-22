@@ -2,23 +2,30 @@
 CodeQuery API – FastAPI application entry point.
 """
 
+import logging
+import pathlib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api import repositories, questions, analysis
 from app.config import settings
 from app.database import engine, Base
+
+logger = logging.getLogger(__name__)
 
 
 from sqlalchemy import text
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Create tables on startup (dev convenience; use Alembic in prod)."""
-    async with engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
+    """Ensure vector extension is available on startup."""
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    except Exception as exc:
+        logger.warning("Could not initialize vector extension on startup: %s", exc)
     yield
 
 
@@ -59,7 +66,14 @@ app.include_router(
 @app.get("/", include_in_schema=False)
 async def root():
     return {
-        "message": "Welcome to CodeQuery API",
+        "message": "Welcome to RepoLens",
         "docs": "/docs",
+        "ui": "/ui",
         "version": settings.APP_VERSION,
     }
+
+
+# ── Frontend UI (served at /ui) ──────────────────────────
+_frontend_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
+if _frontend_dir.is_dir():
+    app.mount("/ui", StaticFiles(directory=str(_frontend_dir), html=True), name="ui")

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>REPOLENS | AI Response Flow</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-error": "#690005",
+              "on-primary-fixed": "#21005d",
+              "on-secondary-container": "#003026",
+              "surface-bright": "#393939",
+              "tertiary-fixed-dim": "#ffba35",
+              "surface-dim": "#131313",
+              "outline-variant": "#494454",
+              "inverse-surface": "#e2e2e2",
+              "tertiary": "#ffba35",
+              "tertiary-container": "#bf8600",
+              "surface-container": "#1f1f1f",
+              "on-surface-variant": "#cbc3d7",
+              "inverse-primary": "#6a3ed4",
+              "on-background": "#e2e2e2",
+              "secondary-fixed-dim": "#69dabd",
+              "on-surface": "#e2e2e2",
+              "primary-container": "#9c79ff",
+              "surface-container-highest": "#353535",
+              "on-tertiary-fixed-variant": "#5f4100",
+              "primary": "#cebdff",
+              "error-container": "#93000a",
+              "surface": "#131313",
+              "on-secondary": "#00382d",
+              "background": "#131313",
+              "surface-tint": "#cebdff",
+              "primary-fixed": "#e8ddff",
+              "secondary-container": "#26a288",
+              "on-primary": "#390093",
+              "on-error-container": "#ffdad6",
+              "surface-variant": "#353535",
+              "surface-container-low": "#1b1b1b",
+              "error": "#ffb4ab",
+              "on-secondary-fixed-variant": "#005142",
+              "surface-container-lowest": "#0e0e0e",
+              "secondary-fixed": "#86f7d8",
+              "on-primary-fixed-variant": "#511dbc",
+              "on-primary-container": "#310082",
+              "secondary": "#69dabd",
+              "outline": "#948ea0",
+              "tertiary-fixed": "#ffdeac",
+              "on-tertiary": "#422c00",
+              "on-secondary-fixed": "#002019",
+              "primary-fixed-dim": "#cebdff",
+              "surface-container-high": "#2a2a2a",
+              "inverse-on-surface": "#303030",
+              "on-tertiary-container": "#3a2600",
+              "on-tertiary-fixed": "#281900"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #000000;
+            color: #e2e2e2;
+            overflow-x: hidden;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 2px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(206, 189, 255, 0.1);
+        }
+        .code-glow {
+            text-shadow: 0 0 15px rgba(206, 189, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="font-body selection:bg-primary/30 selection:text-primary">
+<!-- Top Navigation Anchor -->
+<header class="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 flex justify-between items-center w-full px-10 h-20">
+<div class="text-xl font-light tracking-[0.3em] text-[#cebdff]">R E P O L E N S</div>
+<nav class="hidden md:flex gap-10">
+<a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cebdff] border-b border-[#cebdff] pb-1" href="#">Repositories</a>
+<a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cbc3d7] hover:text-white transition-colors duration-400" href="#">Indexing</a>
+<a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cbc3d7] hover:text-white transition-colors duration-400" href="#">History</a>
+</nav>
+<div class="flex items-center gap-6">
+<span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">settings</span>
+<span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">account_circle</span>
+</div>
+</header>
+<div class="flex pt-20 h-screen overflow-hidden">
+<!-- Side Navigation Anchor -->
+<aside class="hidden md:flex flex-col py-8 px-4 h-screen w-64 border-r border-white/5 bg-[#0e0e0e] shadow-[0_0_60px_rgba(206,189,255,0.04)]">
+<div class="mb-10 px-4">
+<h2 class="text-lg font-bold tracking-[0.2em] text-[#cebdff]">R E P O L E N S</h2>
+<p class="text-[10px] tracking-widest uppercase text-[#cbc3d7] opacity-40">Git Intelligence</p>
+</div>
+<div class="space-y-6 flex-1">
+<div class="flex items-center text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 cursor-pointer">
+<span class="material-symbols-outlined mr-3">explore</span>
+<span class="font-['Inter'] tracking-widest uppercase text-[10px]">Exploration</span>
+</div>
+<div class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer">
+<span class="material-symbols-outlined mr-3">database</span>
+<span class="font-['Inter'] tracking-widest uppercase text-[10px]">Active Index</span>
+</div>
+<div class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer">
+<span class="material-symbols-outlined mr-3">history</span>
+<span class="font-['Inter'] tracking-widest uppercase text-[10px]">Commit History</span>
+</div>
+<div class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer">
+<span class="material-symbols-outlined mr-3">tune</span>
+<span class="font-['Inter'] tracking-widest uppercase text-[10px]">Settings</span>
+</div>
+</div>
+<button class="mb-8 mx-2 py-3 bg-gradient-to-br from-[#cebdff] to-[#9c79ff] text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/10">
+                Index New Repo
+            </button>
+<div class="border-t border-white/5 pt-6 space-y-4">
+<div class="flex items-center text-[#cbc3d7] pl-4 opacity-40 hover:opacity-100 transition-all text-[10px] tracking-widest uppercase cursor-pointer">
+<span class="material-symbols-outlined mr-3 text-sm">menu_book</span> Documentation
+                </div>
+<div class="flex items-center text-[#cbc3d7] pl-4 opacity-40 hover:opacity-100 transition-all text-[10px] tracking-widest uppercase cursor-pointer">
+<span class="material-symbols-outlined mr-3 text-sm">help_outline</span> Support
+                </div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 flex overflow-hidden bg-black">
+<!-- Response Column (Narrow Editorial Style) -->
+<section class="flex-1 max-w-2xl mx-auto px-8 py-12 overflow-y-auto custom-scrollbar">
+<div class="mb-12">
+<span class="text-[10px] tracking-[0.3em] uppercase text-primary/60 mb-2 block">Intelligence Output // v4.2</span>
+<h1 class="text-4xl font-light tracking-tight text-on-surface leading-tight mb-4">Analyzing Memory Leaks in the <span class="text-primary italic">Auth-Service</span> Hub.</h1>
+</div>
+<div class="prose prose-invert prose-p:text-on-surface-variant prose-p:leading-relaxed prose-p:mb-6 font-body">
+<p>Based on the recent index of the <code class="text-secondary bg-secondary/10 px-1">main</code> branch, the memory escalation originates from the <code>SessionManager</code> class. The implementation fails to clear stale socket observers during high-frequency handshakes.</p>
+<div class="my-8 space-y-4">
+<div class="bg-surface-container-low p-6 border-l border-primary/20 relative group hover:bg-surface-container-high transition-all duration-500">
+<span class="absolute top-4 right-4 text-[9px] tracking-widest text-primary/40 group-hover:text-primary transition-colors">EVIDENCE_01</span>
+<p class="text-on-surface mb-4 italic">"The observer pattern here creates a strong reference cycle that the GC cannot collect."</p>
+<button class="inline-flex items-center gap-2 px-3 py-1 border border-primary/10 rounded-full text-[10px] tracking-widest uppercase text-primary hover:bg-primary hover:text-on-primary transition-all duration-300">
+<span class="material-symbols-outlined text-sm">code</span> View Source
+                            </button>
+</div>
+</div>
+<p>To resolve this, we recommend moving to a <code>WeakRef</code> implementation for the listener stack. This ensures that the closure does not prevent the underlying context from being purged once the session is terminated.</p>
+<h3 class="text-primary font-bold tracking-widest uppercase text-xs mt-12 mb-4">Proposed Refactor</h3>
+<div class="my-8 space-y-4">
+<div class="bg-surface-container-low p-6 border-l border-secondary/20 relative group hover:bg-surface-container-high transition-all duration-500">
+<span class="absolute top-4 right-4 text-[9px] tracking-widest text-secondary/40 group-hover:text-secondary transition-colors">EVIDENCE_02</span>
+<p class="text-on-surface mb-4">Intersection of the <code>EventLoop</code> and <code>SocketPool</code> highlights a race condition during teardown.</p>
+<button class="inline-flex items-center gap-2 px-3 py-1 border border-secondary/10 rounded-full text-[10px] tracking-widest uppercase text-secondary hover:bg-secondary hover:text-on-secondary transition-all duration-300">
+<span class="material-symbols-outlined text-sm">troubleshoot</span> Analyze Snippet
+                            </button>
+</div>
+</div>
+<p class="opacity-50 text-sm">The indexing engine detected similar patterns in 3 other microservices. Would you like to apply this fix globally or continue the specific audit?</p>
+</div>
+<!-- Action Bar -->
+<div class="mt-20 flex items-center justify-between border-t border-white/5 pt-8">
+<div class="flex gap-4">
+<button class="p-2 hover:bg-surface-container-high text-on-surface-variant transition-all rounded-full">
+<span class="material-symbols-outlined">thumb_up</span>
+</button>
+<button class="p-2 hover:bg-surface-container-high text-on-surface-variant transition-all rounded-full">
+<span class="material-symbols-outlined">content_copy</span>
+</button>
+</div>
+<button class="px-6 py-2 border border-outline-variant/20 text-[10px] tracking-[0.2em] uppercase hover:border-primary/40 hover:text-primary transition-all">
+                        Regenerate Response
+                    </button>
+</div>
+</section>
+<!-- Evidence Side Panel (Vesper/Tokyo Night Style) -->
+<aside class="w-1/2 bg-[#080808] border-l border-white/5 flex flex-col overflow-hidden relative shadow-2xl">
+<!-- Code Panel Header -->
+<div class="h-16 flex items-center justify-between px-8 bg-black/40 backdrop-blur border-b border-white/5">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-lg">data_object</span>
+<span class="text-[10px] tracking-widest uppercase text-on-surface">session_manager.ts</span>
+</div>
+<div class="flex gap-2">
+<div class="w-2 h-2 rounded-full bg-error/40"></div>
+<div class="w-2 h-2 rounded-full bg-tertiary/40"></div>
+<div class="w-2 h-2 rounded-full bg-secondary/40"></div>
+</div>
+</div>
+<!-- Code Content -->
+<div class="flex-1 overflow-auto p-10 font-mono text-sm leading-relaxed custom-scrollbar bg-[#050505]">
+<div class="flex gap-6 opacity-90">
+<div class="text-on-surface-variant/20 text-right select-none w-8">
+                            1<br/>2<br/>3<br/>4<br/>5<br/>6<br/>7<br/>8<br/>9<br/>10<br/>11<br/>12<br/>13<br/>14<br/>15<br/>16<br/>17<br/>18<br/>19<br/>20
+                        </div>
+<div class="text-[#a9b1d6]">
+<span class="text-[#bb9af7]">export class</span> <span class="text-[#ff9e64]">SessionManager</span> {<br/>
+                              <span class="text-[#bb9af7]">private</span> <span class="text-[#7dcfff]">observers</span>: <span class="text-[#e0af68]">Set&lt;SocketObserver&gt;</span> = <span class="text-[#bb9af7]">new</span> <span class="text-[#e0af68]">Set</span>();<br/>
+<br/>
+                              <span class="text-[#bb9af7]">public</span> <span class="text-[#7dcfff]">register</span>(<span class="text-[#ff9e64]">obs</span>: <span class="text-[#e0af68]">SocketObserver</span>) {<br/>
+                                <span class="text-[#bb9af7]">this</span>.<span class="text-[#7dcfff]">observers</span>.<span class="text-[#7aa2f7]">add</span>(<span class="text-[#ff9e64]">obs</span>);<br/>
+                                <span class="text-[#565f89] font-italic">// CRITICAL: No cleanup on socket close</span><br/>
+                              }<br/>
+<br/>
+                              <span class="text-[#bb9af7]">public</span> <span class="text-[#7dcfff]">broadcast</span>(<span class="text-[#ff9e64]">msg</span>: <span class="text-[#e0af68]">Message</span>) {<br/>
+                                <span class="text-[#bb9af7]">for</span> (<span class="text-[#bb9af7]">const</span> <span class="text-[#ff9e64]">obs</span> <span class="text-[#bb9af7]">of</span> <span class="text-[#bb9af7]">this</span>.<span class="text-[#7dcfff]">observers</span>) {<br/>
+                                  <span class="text-[#ff9e64]">obs</span>.<span class="text-[#7aa2f7]">onMessage</span>(<span class="text-[#ff9e64]">msg</span>);<br/>
+                                }<br/>
+                              }<br/>
+<br/>
+                              <span class="text-[#565f89] font-italic">// Proposed Fix:</span><br/>
+                              <span class="text-[#bb9af7]">private</span> <span class="text-[#7dcfff]">weakObservers</span> = <span class="text-[#bb9af7]">new</span> <span class="text-[#e0af68]">FinalizationRegistry</span>(...);<br/>
+                            }
+                        </div>
+</div>
+</div>
+<!-- Code Footer/Meta -->
+<div class="p-8 border-t border-white/5 bg-surface-container-lowest">
+<div class="flex justify-between items-end">
+<div>
+<h4 class="text-[10px] tracking-[0.2em] uppercase text-primary mb-1">Impact Analysis</h4>
+<p class="text-xs text-on-surface-variant max-w-xs">Memory usage grew by 140MB over 4 hours during this specific event loop execution.</p>
+</div>
+<button class="bg-primary/10 hover:bg-primary/20 text-primary px-4 py-2 text-[10px] tracking-widest uppercase transition-all duration-500">
+                            Apply Patch
+                        </button>
+</div>
+</div>
+<!-- Cinematic Edge Highlight -->
+<div class="absolute inset-y-0 left-0 w-[1px] bg-gradient-to-b from-transparent via-primary/20 to-transparent"></div>
+</aside>
+</main>
+</div>
+<!-- Mobile Navigation Shell -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center h-16 pb-safe bg-black/80 backdrop-blur-2xl border-t border-white/5 z-50">
+<div class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50">
+<span class="material-symbols-outlined">folder</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Repo</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#cebdff] scale-110 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">Index</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50">
+<span class="material-symbols-outlined">work_history</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">History</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#cbc3d7] opacity-50">
+<span class="material-symbols-outlined">person</span>
+<span class="font-['Inter'] tracking-tighter text-[9px] uppercase">User</span>
+</div>
+</nav>
+<!-- Overlay Background Elements (The Midnight Paper texture) -->
+<div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
+<div class="absolute top-1/4 -right-20 w-96 h-96 bg-primary/5 rounded-full blur-[120px]"></div>
+<div class="absolute bottom-1/4 -left-20 w-96 h-96 bg-secondary/5 rounded-full blur-[120px]"></div>
+</div>
+</body></html>
