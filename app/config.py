@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"  # fastembed supported model
     EMBEDDING_DIMENSION: int = 384  # dimension for all-MiniLM-L6-v2
     LLM_MODEL: str = "gemini-2.5-flash"  # Gemini model name
+    GEMINI_MODEL: str = "gemini-2.5-flash"  # Agent Gemini model name
+    ENV: str = "development"  # development | production
 
     # ── Git clone directory ──────────────────────────────
     CLONE_DIR: str = "/tmp/codequery_repos"
