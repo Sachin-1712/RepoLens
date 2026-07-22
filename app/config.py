@@ -3,6 +3,7 @@ Application configuration using Pydantic Settings.
 All values are loaded from environment variables (or .env file).
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -18,6 +19,22 @@ class Settings(BaseSettings):
     # ── Database ─────────────────────────────────────────
     DATABASE_URL: str = "postgresql+asyncpg://codequery:codequery@db:5432/codequery"
     DATABASE_URL_SYNC: str = "postgresql://codequery:codequery@db:5432/codequery"
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_db_url(cls, v: str) -> str:
+        if not v:
+            return v
+        if v.startswith("https://") or v.startswith("http://"):
+            raise ValueError(
+                f"Invalid DATABASE_URL. You provided a website URL ('{v}') instead of a PostgreSQL connection URI. "
+                "It must start with 'postgresql+asyncpg://' or 'postgres://'."
+            )
+        if v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgresql://") and "+asyncpg" not in v:
+            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return v
 
     # ── Redis / Celery ───────────────────────────────────
     REDIS_URL: str = "redis://redis:6379/0"
