@@ -6,7 +6,6 @@ venv
 .gcloud-config
 docs
 stitch
-frontend
 tests
 .pytest_cache
 __pycache__
