@@ -31,9 +31,15 @@ class Settings(BaseSettings):
                 "It must start with 'postgresql+asyncpg://' or 'postgres://'."
             )
         if v.startswith("postgres://"):
-            return v.replace("postgres://", "postgresql+asyncpg://", 1)
-        if v.startswith("postgresql://") and "+asyncpg" not in v:
-            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+            v = v.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif v.startswith("postgresql://") and "+asyncpg" not in v:
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        # Ensure Supabase connections use SSL
+        if ("supabase.com" in v or "supabase.co" in v) and "ssl=" not in v:
+            connector = "&" if "?" in v else "?"
+            v = f"{v}{connector}ssl=require"
+
         return v
 
     # ── Redis / Celery ───────────────────────────────────
