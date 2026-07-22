@@ -161,7 +161,9 @@ async def health_check(
     db_status = "connected"
     try:
         await db.execute(select(sa_func.now()))
-    except Exception:
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).error("Database health check failed: %s", exc)
         db_status = "disconnected"
 
     return HealthResponse(

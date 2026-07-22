@@ -8,12 +8,18 @@ from app.config import settings
 
 
 # ── Async engine ────────────────────────────────────────────
+connect_args = {}
+if "supabase" in settings.DATABASE_URL or "pooler" in settings.DATABASE_URL:
+    connect_args["statement_cache_size"] = 0
+    connect_args["prepared_statement_cache_size"] = 0
+
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.DEBUG,
     future=True,
     pool_size=20,
     max_overflow=10,
+    connect_args=connect_args,
 )
 
 # ── Session factory ─────────────────────────────────────────
