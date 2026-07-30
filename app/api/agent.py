@@ -1,0 +1,140 @@
+"""
+Agent API Endpoint – Experimental Google ADK Agent Question Answering.
+
+POST /api/v1/repositories/{repository_id}/agent/questions
+"""
+
+import logging
+import uuid
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.models.repository import Repository
+from app.models.question import Question
+from app.agents.tools import RepoLensToolSet
+from app.agents.repolens_agent import RepoLensAgent
+from app.agents.runner import RepoLensAgentRunner
+
+router = APIRouter(tags=["ADK Agent"])
+logger = logging.getLogger(__name__)
+
+
+# ── Request / Response Schemas ────────────────────────────
+
+class AgentQuestionCreate(BaseModel):
+    """Request payload for agent question answering."""
+    question: str = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="The question to ask the RepoLens ADK code agent.",
+        example="What authentication methods are used in this codebase?",
+    )
+
+
+class Citation(BaseModel):
+    """Citation specifying file path and line range."""
+    file_path: str = Field(..., example="app/main.py")
+    start_line: int = Field(..., example=1)
+    end_line: int = Field(..., example=20)
+
+
+class ToolCallRecord(BaseModel):
+    """Audit record of a tool execution during investigation."""
+    tool: str = Field(..., example="retrieve_relevant_chunks")
+    status: str = Field(..., example="success")
+
+
+class AgentQuestionResponse(BaseModel):
+    """Response payload for agent question answering."""
+    question_id: int
+    answer: str
+    citations: List[Citation]
+    tool_calls: List[ToolCallRecord]
+    model: str
+    latency_ms: int
+
+
+# ── POST /repositories/{repo_id}/agent/questions ─────────
+
+@router.post(
+    "/repositories/{repo_id}/agent/questions",
+    response_model=AgentQuestionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Ask a question about a repository using Google ADK Agent",
+)
+async def ask_agent_question(
+    repo_id: int,
+    payload: AgentQuestionCreate,
+    db: AsyncSession = Depends(get_db),
+) -> AgentQuestionResponse:
+    """
+    Experimental ADK Agent endpoint.
+    Actively investigates code using repository-bound tools before generating an answer.
+    """
+    trace_id = str(uuid.uuid4())
+    logger.info("Agent question received [repo_id=%s, trace_id=%s]: %s", repo_id, trace_id, payload.question[:80])
+
+    # 1. Validate repository existence and readiness status
+    result = await db.execute(select(Repository).where(Repository.id == repo_id))
+    repo = result.scalar_one_or_none()
+
+    if not repo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "Repository not found", "repository_id": repo_id},
+        )
+
+    if repo.status != "ready":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": "Repository not ready for questions",
+                "status": repo.status,
+                "message": "Please wait for repository analysis to complete",
+            },
+        )
+
+    # 2. Instantiate repository-bound toolset (repository_id is NOT an LLM argument)
+    tool_set = RepoLensToolSet(
+        db=db,
+        repository_id=repo_id,
+        trace_id=trace_id,
+    )
+
+    # 3. Create ADK Agent and Runner
+    agent = RepoLensAgent(tools=tool_set.get_tools())
+    runner = RepoLensAgentRunner(agent=agent, tool_set=tool_set)
+
+    # 4. Execute investigation
+    agent_output = await runner.run(question=payload.question)
+
+    citations = [Citation(**c) for c in agent_output["citations"]]
+    tool_calls = [ToolCallRecord(**t) for t in agent_output["tool_calls"]]
+
+    # 5. Save the question to the database
+    new_question = Question(
+        repository_id=repo_id,
+        question_text=payload.question,
+        answer_text=agent_output["answer"],
+        confidence_score=0.9, # ADK doesn't return confidence score yet
+        sources=agent_output["citations"],
+        model_used=agent_output["model"],
+        processing_time_ms=agent_output["latency_ms"],
+    )
+    db.add(new_question)
+    await db.commit()
+    await db.refresh(new_question)
+
+    return AgentQuestionResponse(
+        question_id=new_question.id,
+        answer=agent_output["answer"],
+        citations=citations,
+        tool_calls=tool_calls,
+        model=agent_output["model"],
+        latency_ms=agent_output["latency_ms"],
+    )

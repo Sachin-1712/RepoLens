@@ -36,7 +36,12 @@
 
 <!-- Top Nav -->
 <nav class="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 flex justify-between items-center px-10 h-20">
-    <a href="index.html" class="text-xl font-light tracking-[0.3em] text-[#cebdff] no-underline">R E P O L E N S</a>
+    <div class="flex items-center">
+        <button id="sidebar-toggle" class="text-[#cbc3d7] hover:text-white p-2 rounded-full transition-colors mr-4 cursor-pointer" title="Toggle Sidebar">
+            <span class="material-symbols-outlined text-xl">menu</span>
+        </button>
+        <a href="index.html" class="text-xl font-light tracking-[0.3em] text-[#cebdff] no-underline">R E P O L E N S</a>
+    </div>
     <div class="hidden md:flex gap-12 items-center">
         <a class="text-[#cebdff] border-b border-[#cebdff] pb-1 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="repos.html">Repositories</a>
         <a class="text-[#cbc3d7] hover:text-white transition-colors duration-400 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="index.html">Explore</a>
@@ -50,10 +55,6 @@
 <div class="flex min-h-screen pt-20">
     <!-- Sidebar -->
     <aside class="hidden md:flex flex-col py-8 px-4 h-[calc(100vh-5rem)] w-64 border-r border-white/5 bg-[#0e0e0e] sticky top-20 editorial-shadow">
-        <div class="mb-10 px-4">
-            <div class="text-lg font-bold tracking-[0.2em] text-[#cebdff]">R E P O L E N S</div>
-            <div class="text-[10px] tracking-widest uppercase opacity-40 text-[#cebdff]">Git Intelligence</div>
-        </div>
         <nav class="flex-1 space-y-8">
             <div class="space-y-4">
                 <a data-nav="index.html" class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="index.html">
@@ -159,17 +160,26 @@
         <button id="modal-close" class="absolute top-4 right-4 text-on-surface-variant/40 hover:text-on-surface transition-colors">
             <span class="material-symbols-outlined">close</span>
         </button>
-        <h2 class="text-primary font-bold tracking-[0.2em] uppercase text-xs mb-8">Index New Repository</h2>
+        <h2 class="text-primary font-bold tracking-[0.2em] uppercase text-xs mb-6">Index New Repository</h2>
         <div class="space-y-6">
             <div>
-                <label class="text-[10px] tracking-[0.2em] uppercase text-primary/60 block mb-2">GitHub URL</label>
-                <input id="modal-url" type="text" placeholder="https://github.com/owner/repo" class="w-full bg-transparent border-b border-white/10 focus:border-primary text-on-surface text-sm py-3 outline-none transition-colors duration-500"/>
+                <label class="text-[10px] tracking-[0.2em] uppercase text-primary/60 block mb-2">GitHub URL or owner/repo</label>
+                <input id="modal-url" type="text" placeholder="e.g. karpathy/autoresearch or https://github.com/owner/repo" class="w-full bg-transparent border-b border-white/10 focus:border-primary text-on-surface text-sm py-3 outline-none transition-colors duration-500"/>
             </div>
             <div>
                 <label class="text-[10px] tracking-[0.2em] uppercase text-primary/60 block mb-2">Branch</label>
                 <input id="modal-branch" type="text" placeholder="main" value="main" class="w-full bg-transparent border-b border-white/10 focus:border-primary text-on-surface text-sm py-3 outline-none transition-colors duration-500"/>
             </div>
-            <button id="modal-submit" class="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary-container py-3 font-['Inter'] tracking-widest uppercase text-[10px] font-bold rounded-sm shadow-lg shadow-primary/10 mt-4 cursor-pointer transition-transform active:scale-95">
+            <div>
+                <label class="text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/40 block mb-2">Quick Add Featured Repositories</label>
+                <div class="flex flex-wrap gap-2 text-[10px]">
+                    <button type="button" onclick="quickSelectRepo('karpathy/autoresearch')" class="px-2.5 py-1 bg-surface-container-high hover:bg-primary/20 hover:text-primary text-on-surface-variant rounded border border-white/5 transition-all">karpathy/autoresearch</button>
+                    <button type="button" onclick="quickSelectRepo('charmbracelet/crush')" class="px-2.5 py-1 bg-surface-container-high hover:bg-primary/20 hover:text-primary text-on-surface-variant rounded border border-white/5 transition-all">charmbracelet/crush</button>
+                    <button type="button" onclick="quickSelectRepo('google-labs-code/stitch-skills')" class="px-2.5 py-1 bg-surface-container-high hover:bg-primary/20 hover:text-primary text-on-surface-variant rounded border border-white/5 transition-all">google-labs-code/stitch-skills</button>
+                    <button type="button" onclick="quickSelectRepo('langflow-ai/openrag')" class="px-2.5 py-1 bg-surface-container-high hover:bg-primary/20 hover:text-primary text-on-surface-variant rounded border border-white/5 transition-all">langflow-ai/openrag</button>
+                </div>
+            </div>
+            <button id="modal-submit" class="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary-container py-3 font-['Inter'] tracking-widest uppercase text-[10px] font-bold rounded-sm shadow-lg shadow-primary/10 mt-2 cursor-pointer transition-transform active:scale-95">
                 Begin Indexing
             </button>
         </div>
@@ -318,11 +328,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Expose delete handler
+    // Expose delete and quick select handlers
     window.openDeleteModal = function(id, name) {
         deleteTargetId = id;
         document.getElementById("delete-msg").textContent = `Delete "${name}" and all associated data?`;
         deleteModal.classList.add("active");
+    };
+
+    window.quickSelectRepo = function(repoPath) {
+        const input = document.getElementById("modal-url");
+        if (input) {
+            input.value = repoPath;
+            input.focus();
+        }
     };
 
     loadRepos();

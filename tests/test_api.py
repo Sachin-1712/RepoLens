@@ -48,29 +48,52 @@ def test_create_repository_missing_url(client):
 
 def test_get_repository_not_found(client):
     """GET /api/v1/repositories/99999 should return 404."""
-    response = client.get("/api/v1/repositories/99999")
-    assert response.status_code == 404
+    from unittest.mock import patch, MagicMock
+    with patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_exec:
+        mock_res = MagicMock()
+        mock_res.scalar_one_or_none.return_value = None
+        mock_exec.return_value = mock_res
+        response = client.get("/api/v1/repositories/99999")
+        assert response.status_code == 404
 
 
 def test_delete_repository_not_found(client):
     """DELETE /api/v1/repositories/99999 should return 404."""
-    response = client.delete("/api/v1/repositories/99999")
-    assert response.status_code == 404
+    from unittest.mock import patch, MagicMock
+    with patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_exec:
+        mock_res = MagicMock()
+        mock_res.scalar_one_or_none.return_value = None
+        mock_exec.return_value = mock_res
+        response = client.delete("/api/v1/repositories/99999")
+        assert response.status_code == 404
 
 
 def test_list_repositories(client):
     """GET /api/v1/repositories should return a list."""
-    response = client.get("/api/v1/repositories")
-    assert response.status_code == 200
-    data = response.json()
-    assert "total" in data
-    assert "repositories" in data
-    assert isinstance(data["repositories"], list)
+    from unittest.mock import patch, MagicMock
+    with patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_exec:
+        mock_count = MagicMock()
+        mock_count.scalar.return_value = 0
+        mock_items = MagicMock()
+        mock_items.scalars.return_value.all.return_value = []
+        mock_exec.side_effect = [mock_count, mock_items]
+
+        response = client.get("/api/v1/repositories")
+        assert response.status_code == 200
+        data = response.json()
+        assert "total" in data
+        assert "repositories" in data
+        assert isinstance(data["repositories"], list)
 
 def test_update_repository_not_found(client):
     """PUT /api/v1/repositories/99999 should return 404."""
-    response = client.put(
-        "/api/v1/repositories/99999",
-        json={"action": "reanalyze"}
-    )
-    assert response.status_code == 404
+    from unittest.mock import patch, MagicMock
+    with patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_exec:
+        mock_res = MagicMock()
+        mock_res.scalar_one_or_none.return_value = None
+        mock_exec.return_value = mock_res
+        response = client.put(
+            "/api/v1/repositories/99999",
+            json={"action": "reanalyze"}
+        )
+        assert response.status_code == 404

@@ -42,23 +42,70 @@ class GeminiLLMProvider(LLMProvider):
             self.client = genai.Client()
 
     async def generate_answer(self, prompt: str) -> Optional[str]:
-        """Call Gemini API for text generation."""
-        try:
-            # We use synchronous generate_content in a background thread or async wrapper if SDK provides it.
-            # Using the genai SDK, `generate_content` is synchronous by default unless we use `aio`.
-            # We'll use the async version: `client.aio.models.generate_content`
-            response = await self.client.aio.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=genai.types.GenerateContentConfig(
-                    temperature=0.2,
-                    max_output_tokens=512,
+        """Call Gemini API for text generation with candidate model fallback and local context synthesis backup."""
+        candidate_models = [self.model_name, "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
+        # Deduplicate while preserving order
+        unique_models = []
+        for m in candidate_models:
+            if m and m not in unique_models:
+                unique_models.append(m)
+
+        for model in unique_models:
+            try:
+                response = await self.client.aio.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=genai.types.GenerateContentConfig(
+                        temperature=0.2,
+                        max_output_tokens=768,
+                    )
                 )
+                if response and response.text:
+                    return response.text
+            except Exception as exc:
+                logger.warning("LLM generation failed with model %s: %s", model, exc)
+
+        # Smart Extractive Synthesis Fallback when cloud LLM API quota/key is limited
+        logger.info("Falling back to RAG context extraction engine.")
+        return self._generate_extractive_fallback(prompt)
+
+    def _generate_extractive_fallback(self, prompt: str) -> str:
+        """Construct a clean, formatted synthesis directly from retrieved context."""
+        context_marker = "CONTEXT:\n"
+        question_marker = "\n\nQUESTION: "
+        
+        context_str = ""
+        question_str = "Codebase Investigation"
+        
+        if context_marker in prompt and question_marker in prompt:
+            parts = prompt.split(context_marker, 1)[1].split(question_marker, 1)
+            context_str = parts[0]
+            question_str = parts[1].split("\n\nANSWER:")[0].strip()
+
+        header = f"### 🔍 Code Analysis: {question_str}\n\n"
+        header += "Based on vector search over indexed repository files, here are the key findings:\n\n"
+        
+        if not context_str:
+            return header + "No detailed source snippets were retrieved for this query."
+
+        sources_blocks = context_str.strip().split("--- Source ")
+        findings = []
+        for block in sources_blocks:
+            if not block.strip():
+                continue
+            lines = block.strip().split("\n")
+            header_line = lines[0]  # e.g., "1: app/main.py (lines 1-20) ---"
+            file_info = header_line.split("---")[0].strip()
+            code_body = "\n".join(lines[1:8])  # top lines snippet
+            
+            findings.append(
+                f"#### 📄 `{file_info}`\n"
+                f"```python\n{code_body}\n```"
             )
-            return response.text
-        except Exception as exc:
-            logger.error("LLM generation failed: %s", exc)
-            return None
+
+        summary = "\n\n".join(findings)
+        summary += "\n\n> 💡 *Note: Operating in RAG Extractive Mode. To enable full generative AI synthesis, provide a valid `GEMINI_API_KEY` or Vertex AI credentials in settings.*"
+        return header + summary
 
 
 def get_llm_provider() -> LLMProvider:

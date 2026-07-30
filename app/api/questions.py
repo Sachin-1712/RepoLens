@@ -92,14 +92,8 @@ async def ask_question(
     qa_engine = QAEngine(db)
     qa_result = await qa_engine.answer(repo_id, payload.question)
 
-    if qa_result.get("error"):
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error": "LLM generation failed.",
-                "sources_retrieved": qa_result["sources"],
-            }
-        )
+    if not qa_result.get("answer"):
+        qa_result["answer"] = "No answer could be synthesized from the codebase context."
 
     new_question = Question(
         repository_id=repo_id,

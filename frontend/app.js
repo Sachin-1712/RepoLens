@@ -1,6 +1,7 @@
 /* ─── RepoLens Frontend – Shared API + Utilities ─── */
 
-const API_BASE = "/api/v1";
+// Use window origin for API calls, falling back to localhost if opened as a local file.
+const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000/api/v1' : '/api/v1';
 
 /* ───────── API helpers ───────── */
 
@@ -31,7 +32,11 @@ async function fetchRepo(id) {
 }
 
 async function createRepo(repoUrl, branch = "main", name = null) {
-    const body = { repo_url: repoUrl, branch };
+    let url = repoUrl.trim();
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = `https://github.com/${url.replace(/^\/+/, '')}`;
+    }
+    const body = { repo_url: url, branch };
     if (name) body.name = name;
     return apiFetch("/repositories", {
         method: "POST",
@@ -126,20 +131,26 @@ function timeAgo(dateStr) {
     return `${days}d ago`;
 }
 
-/* ───────── Sidebar active link ───────── */
+function initSidebarToggle() {
+    const toggleBtn = document.getElementById("sidebar-toggle");
+    const sidebar = document.querySelector("aside");
+    if (!sidebar) return;
 
-function initSidebarNav() {
-    const currentPage = window.location.pathname.split("/").pop() || "index.html";
-    document.querySelectorAll("[data-nav]").forEach(link => {
-        const target = link.dataset.nav;
-        if (target === currentPage) {
-            link.classList.add("text-[#cebdff]", "font-bold", "border-l-2", "border-[#cebdff]");
-            link.classList.remove("opacity-60");
-        } else {
-            link.classList.remove("text-[#cebdff]", "font-bold", "border-l-2", "border-[#cebdff]");
-            link.classList.add("opacity-60");
-        }
-    });
+    // Check saved state
+    const isCollapsed = localStorage.getItem("repolens_sidebar_collapsed") === "true";
+    if (isCollapsed) {
+        sidebar.classList.add("sidebar-collapsed");
+    }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+            const collapsed = sidebar.classList.toggle("sidebar-collapsed");
+            localStorage.setItem("repolens_sidebar_collapsed", collapsed);
+        });
+    }
 }
 
-document.addEventListener("DOMContentLoaded", initSidebarNav);
+document.addEventListener("DOMContentLoaded", () => {
+    initSidebarNav();
+    initSidebarToggle();
+});

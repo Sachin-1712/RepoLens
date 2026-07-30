@@ -7,14 +7,24 @@ from sqlalchemy.orm import DeclarativeBase
 from app.config import settings
 
 
+import socket
+
+db_url = settings.DATABASE_URL
+if "@db:" in db_url:
+    try:
+        socket.gethostbyname("db")
+    except socket.gaierror:
+        # Running outside docker container; replace 'db' with 'localhost'
+        db_url = db_url.replace("@db:", "@localhost:")
+
 # ── Async engine ────────────────────────────────────────────
 connect_args = {}
-if "supabase" in settings.DATABASE_URL or "pooler" in settings.DATABASE_URL:
+if "supabase" in db_url or "pooler" in db_url:
     connect_args["statement_cache_size"] = 0
     connect_args["prepared_statement_cache_size"] = 0
 
 engine = create_async_engine(
-    settings.DATABASE_URL,
+    db_url,
     echo=settings.DEBUG,
     future=True,
     pool_size=20,

@@ -36,7 +36,12 @@
 
 <!-- Top Nav -->
 <header class="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 flex justify-between items-center px-10 h-20">
-    <a href="index.html" class="text-xl font-light tracking-[0.3em] text-[#cebdff] no-underline">R E P O L E N S</a>
+    <div class="flex items-center">
+        <button id="sidebar-toggle" class="text-[#cbc3d7] hover:text-white p-2 rounded-full transition-colors mr-4 cursor-pointer" title="Toggle Sidebar">
+            <span class="material-symbols-outlined text-xl">menu</span>
+        </button>
+        <a href="index.html" class="text-xl font-light tracking-[0.3em] text-[#cebdff] no-underline">R E P O L E N S</a>
+    </div>
     <nav class="hidden md:flex gap-10">
         <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cbc3d7] hover:text-white transition-colors duration-400" href="repos.html">Repositories</a>
         <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cebdff] border-b border-[#cebdff] pb-1" href="index.html">Explore</a>
@@ -50,10 +55,6 @@
 <div class="flex pt-20 h-screen overflow-hidden">
     <!-- Sidebar -->
     <aside class="hidden md:flex flex-col py-8 px-4 h-screen w-64 border-r border-white/5 bg-[#0e0e0e] editorial-shadow">
-        <div class="mb-10 px-4">
-            <h2 class="text-lg font-bold tracking-[0.2em] text-[#cebdff]">R E P O L E N S</h2>
-            <p class="text-[10px] tracking-widest uppercase text-[#cbc3d7] opacity-40">Git Intelligence</p>
-        </div>
         <div class="space-y-6 flex-1">
             <a data-nav="index.html" class="flex items-center text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 cursor-pointer" href="index.html">
                 <span class="material-symbols-outlined mr-3">explore</span>

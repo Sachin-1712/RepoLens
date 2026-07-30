@@ -149,3 +149,29 @@ body {
 .md-content li { margin-bottom: 0.4rem; line-height: 1.6; }
 .md-content strong { color: #e2e2e2; }
 .md-content em { font-style: italic; }
+
+/* ─── Collapsible Sidebar ─── */
+aside {
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease, min-width 0.3s ease;
+}
+aside.sidebar-collapsed {
+    width: 4.5rem !important;
+    min-width: 4.5rem !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+}
+aside.sidebar-collapsed span:not(.material-symbols-outlined) {
+    display: none !important;
+}
+aside.sidebar-collapsed button span:not(.material-symbols-outlined) {
+    display: none !important;
+}
+aside.sidebar-collapsed button {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    text-align: center !important;
+}
+aside.sidebar-collapsed a {
+    justify-content: center !important;
+    padding-left: 0 !important;
+}

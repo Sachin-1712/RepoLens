@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import repositories, questions, analysis
+from app.api import repositories, questions, analysis, agent
 from app.config import settings
 from app.database import engine, Base
 
@@ -59,6 +59,9 @@ app.include_router(
 )
 app.include_router(
     analysis.router, prefix="/api/v1", tags=["Analysis"]
+)
+app.include_router(
+    agent.router, prefix="/api/v1", tags=["ADK Agent"]
 )
 
 

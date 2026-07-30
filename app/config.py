@@ -3,7 +3,7 @@ Application configuration using Pydantic Settings.
 All values are loaded from environment variables (or .env file).
 """
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -53,9 +53,23 @@ class Settings(BaseSettings):
     GCP_LOCATION: str = "us-central1"
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"  # fastembed supported model
     EMBEDDING_DIMENSION: int = 384  # dimension for all-MiniLM-L6-v2
-    LLM_MODEL: str = "gemini-2.5-flash"  # Gemini model name
-    GEMINI_MODEL: str = "gemini-2.5-flash"  # Agent Gemini model name
+    LLM_MODEL: str = "gemini-2.0-flash"  # Gemini model name
+    GEMINI_MODEL: str = "gemini-2.0-flash"  # Agent Gemini model name
     ENV: str = "development"  # development | production
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        """Enforce production Vertex AI requirement and model settings."""
+        if not self.GEMINI_MODEL:
+            raise ValueError("GEMINI_MODEL setting cannot be empty.")
+
+        if self.ENV == "production":
+            if not self.USE_VERTEX_AI:
+                raise ValueError("Production environment (ENV=production) requires USE_VERTEX_AI=True with Vertex AI ADC authentication.")
+            if not self.GCP_LOCATION:
+                raise ValueError("Vertex AI requires GCP_LOCATION setting (e.g. 'us-central1').")
+        return self
+
 
     # ── Git clone directory ──────────────────────────────
     CLONE_DIR: str = "/tmp/codequery_repos"
