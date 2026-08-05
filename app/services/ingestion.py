@@ -32,34 +32,33 @@ class IngestionService:
 
     @staticmethod
     def queue_analysis(repo_id: int, background_tasks: Optional['BackgroundTasks'] = None) -> Optional[str]:
-        """
-        Dispatch a background Celery task to analyse a repository.
-        Returns the Celery task ID, or "local-task" if Celery is unavailable.
-        """
-        # Lightweight mode: if REDIS_URL has a specific placeholder or we just force local,
-        # but the cleanest way is to try celery and fallback to background_tasks on ConnectionError
+        """Dispatch analysis to Celery only when a worker is explicitly enabled."""
         from app.tasks.analysis import analyze_repository_task
-        
-        try:
-            # Try to ping Celery or just call delay. 
-            # If redis is down, .delay() might still just queue it locally if configured so, 
-            # but usually it raises an OperationalError if it can't connect.
-            # To be strictly lightweight and avoid hangs:
-            import redis
-            # Check redis connection directly:
-            r = redis.from_url(settings.REDIS_URL, socket_connect_timeout=1)
-            r.ping()
-            
-            result = analyze_repository_task.delay(repo_id)
-            logger.info("Queued analysis for repo %s → task %s", repo_id, result.id)
-            return result.id
-        except Exception as exc:
-            logger.info("Celery/Redis unavailable. Running ingestion in background API process: %s", exc)
-            if background_tasks is not None:
-                background_tasks.add_task(analyze_repository_task, repo_id)
-            else:
-                analyze_repository_task(repo_id)
-            return "local-task"
+
+        if settings.USE_CELERY:
+            try:
+                import redis
+
+                redis.from_url(
+                    settings.REDIS_URL, socket_connect_timeout=1
+                ).ping()
+                result = analyze_repository_task.delay(repo_id)
+                logger.info(
+                    "Queued analysis for repo %s -> task %s", repo_id, result.id
+                )
+                return result.id
+            except Exception as exc:
+                logger.warning(
+                    "Celery dispatch failed; falling back to the API background "
+                    "worker: %s",
+                    exc,
+                )
+
+        if background_tasks is not None:
+            background_tasks.add_task(analyze_repository_task.run, repo_id)
+        else:
+            analyze_repository_task.run(repo_id)
+        return "local-task"
 
     # ── Clone logic ──────────────────────────────────────
 
@@ -87,6 +86,23 @@ class IngestionService:
             logger.info("Clone complete: %s", clone_dir)
             return clone_dir
         except git.exc.GitCommandError as exc:
+            if branch == "main":
+                logger.info(
+                    "Branch 'main' was unavailable; retrying with the repository default branch."
+                )
+                shutil.rmtree(clone_dir, ignore_errors=True)
+                clone_dir = tempfile.mkdtemp(dir=clone_base)
+                try:
+                    git.Repo.clone_from(
+                        repo_url,
+                        clone_dir,
+                        depth=1,
+                    )
+                    logger.info("Clone complete using default branch: %s", clone_dir)
+                    return clone_dir
+                except git.exc.GitCommandError:
+                    shutil.rmtree(clone_dir, ignore_errors=True)
+                    raise RuntimeError(f"Failed to clone repository: {exc}") from exc
             logger.error("Git clone failed: %s", exc)
             # Clean up on failure
             shutil.rmtree(clone_dir, ignore_errors=True)
@@ -119,6 +135,7 @@ class IngestionService:
     def discover_code_files(cls, repo_path: str) -> list[Path]:
         """Walk the repo and return paths of supported source files."""
         code_files: list[Path] = []
+        total_source_bytes = 0
         root = Path(repo_path)
 
         for dirpath, dirnames, filenames in os.walk(root):
@@ -130,7 +147,29 @@ class IngestionService:
             for fname in filenames:
                 fpath = Path(dirpath) / fname
                 if fpath.suffix in cls.SUPPORTED_EXTENSIONS or fpath.name.upper().startswith("README"):
+                    try:
+                        file_size = fpath.stat().st_size
+                    except OSError:
+                        continue
+                    if file_size > settings.MAX_FILE_BYTES:
+                        logger.info(
+                            "Skipping oversized source file %s (%d bytes)",
+                            fpath,
+                            file_size,
+                        )
+                        continue
+                    total_source_bytes += file_size
+                    if total_source_bytes > settings.MAX_TOTAL_SOURCE_BYTES:
+                        raise RuntimeError(
+                            "Repository exceeds the configured source-size limit "
+                            f"of {settings.MAX_TOTAL_SOURCE_BYTES} bytes."
+                        )
                     code_files.append(fpath)
+                    if len(code_files) > settings.MAX_REPOSITORY_FILES:
+                        raise RuntimeError(
+                            "Repository exceeds the configured file limit "
+                            f"of {settings.MAX_REPOSITORY_FILES} files."
+                        )
 
         logger.info(
             "Discovered %d code files in %s", len(code_files), repo_path
@@ -143,7 +182,9 @@ class IngestionService:
     def read_file_safe(file_path: Path) -> Optional[str]:
         """Read a file, returning None if binary or unreadable."""
         try:
-            return file_path.read_text(encoding="utf-8", errors="ignore")
+            return file_path.read_text(
+                encoding="utf-8", errors="ignore"
+            ).replace("\x00", "")
         except Exception as exc:
             logger.warning("Could not read %s: %s", file_path, exc)
             return None

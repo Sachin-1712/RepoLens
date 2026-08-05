@@ -15,6 +15,7 @@ from sqlalchemy import select, func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.config import settings
 from app.models.repository import Repository
 from app.models.code_chunk import CodeChunk
 from app.models.question import Question
@@ -31,6 +32,18 @@ from app.services.ingestion import IngestionService
 router = APIRouter(prefix="/repositories", tags=["Repositories"])
 
 
+def ensure_repository_mutations_allowed() -> None:
+    """Protect the public portfolio index from anonymous mutation."""
+    if settings.DEMO_READ_ONLY:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "Public demo is read-only",
+                "message": "Repository indexing and deletion are disabled on this deployment.",
+            },
+        )
+
+
 # ─── POST /repositories ─────────────────────────────────
 
 @router.post(
@@ -44,6 +57,7 @@ async def create_repository(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryCreateResponse:
+    ensure_repository_mutations_allowed()
     # Check for duplicates
     result = await db.execute(
         select(Repository).where(Repository.repo_url == payload.repo_url)
@@ -68,7 +82,9 @@ async def create_repository(
         status="pending",
     )
     db.add(new_repo)
-    await db.flush()  # get the ID
+    # Commit before dispatching work so an external Celery worker (or the
+    # in-process fallback) can always see the new row.
+    await db.commit()
     await db.refresh(new_repo)
 
     # Queue the background ingestion job
@@ -163,6 +179,7 @@ async def update_repository(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryCreateResponse:
+    ensure_repository_mutations_allowed()
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
     )
@@ -183,11 +200,14 @@ async def update_repository(
     message = "Repository updated"
     if payload.action == "reanalyze":
         repo.status = "pending"
-        job_id = IngestionService.queue_analysis(repo.id, background_tasks)
         message = "Re-analysis job queued"
 
-    await db.flush()
+    # Persist the requested branch/status before a worker opens its own
+    # database connection.
+    await db.commit()
     await db.refresh(repo)
+    if payload.action == "reanalyze":
+        job_id = IngestionService.queue_analysis(repo.id, background_tasks)
 
     return RepositoryCreateResponse(
         **RepositoryResponse.model_validate(repo).model_dump(),
@@ -207,6 +227,7 @@ async def delete_repository(
     repo_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryDeleteResponse:
+    ensure_repository_mutations_allowed()
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
     )

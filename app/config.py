@@ -3,8 +3,11 @@ Application configuration using Pydantic Settings.
 All values are loaded from environment variables (or .env file).
 """
 
+import tempfile
+from pathlib import Path
+
 from pydantic import field_validator, model_validator
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
@@ -44,6 +47,7 @@ class Settings(BaseSettings):
 
     # ── Redis / Celery ───────────────────────────────────
     REDIS_URL: str = "redis://redis:6379/0"
+    USE_CELERY: bool = False
 
     # ── AI / Embeddings ──────────────────────────────────
     # Switch to Vertex AI in production or Gemini API Key in dev.
@@ -53,8 +57,11 @@ class Settings(BaseSettings):
     GCP_LOCATION: str = "us-central1"
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"  # fastembed supported model
     EMBEDDING_DIMENSION: int = 384  # dimension for all-MiniLM-L6-v2
-    LLM_MODEL: str = "gemini-2.0-flash"  # Gemini model name
-    GEMINI_MODEL: str = "gemini-2.0-flash"  # Agent Gemini model name
+    LLM_MODEL: str = "gemini-3.6-flash"  # Classic RAG generation model
+    GEMINI_MODEL: str = "gemini-3.6-flash"  # ADK agent model
+    LLM_REQUEST_TIMEOUT_SECONDS: float = 12.0
+    ADK_ENABLED: bool = False
+    DEMO_READ_ONLY: bool = False
     ENV: str = "development"  # development | production
 
     @model_validator(mode="after")
@@ -63,25 +70,30 @@ class Settings(BaseSettings):
         if not self.GEMINI_MODEL:
             raise ValueError("GEMINI_MODEL setting cannot be empty.")
 
-        if self.ENV == "production":
-            if not self.USE_VERTEX_AI:
-                raise ValueError("Production environment (ENV=production) requires USE_VERTEX_AI=True with Vertex AI ADC authentication.")
+        if self.USE_VERTEX_AI:
+            if not self.GCP_PROJECT:
+                raise ValueError("Vertex AI requires GCP_PROJECT.")
             if not self.GCP_LOCATION:
                 raise ValueError("Vertex AI requires GCP_LOCATION setting (e.g. 'us-central1').")
         return self
 
 
     # ── Git clone directory ──────────────────────────────
-    CLONE_DIR: str = "/tmp/codequery_repos"
+    CLONE_DIR: str = str(Path(tempfile.gettempdir()) / "repolens_repos")
+    MAX_REPOSITORY_FILES: int = 5000
+    MAX_FILE_BYTES: int = 1_000_000
+    MAX_TOTAL_SOURCE_BYTES: int = 50_000_000
 
     # ── Security ─────────────────────────────────────────
     SECRET_KEY: str = "change-me-in-production"
     API_KEY: str = ""  # optional API key auth
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = True
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
 
 
 @lru_cache()

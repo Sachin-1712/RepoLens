@@ -149,7 +149,11 @@ class ChunkingService:
     @staticmethod
     def _read(file_path: Path) -> Optional[str]:
         try:
-            return file_path.read_text(encoding="utf-8", errors="ignore")
+            # PostgreSQL text columns reject NUL bytes. Some repositories
+            # contain generated or malformed text files with embedded NULs.
+            return file_path.read_text(
+                encoding="utf-8", errors="ignore"
+            ).replace("\x00", "")
         except Exception as exc:
             logger.warning("Cannot read %s: %s", file_path, exc)
             return None

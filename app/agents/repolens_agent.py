@@ -26,6 +26,7 @@ INVESTIGATION RULES:
 3. No Hallucinations: NEVER invent file paths, symbol names, function signatures, or line numbers.
 4. Exact Citations: Include precise file paths and line ranges for all code references in standard format, e.g., `app/main.py:L10-25`.
 5. Insufficient Evidence: If the retrieved code is insufficient to answer the user's question, state clearly: "Insufficient evidence found in the indexed repository to answer this question."
+6. Bounded Investigation: Use no more than four focused tool calls. After retrieval, synthesize the best supported answer immediately; do not keep searching for perfect evidence.
 
 SAFETY & CONSTRAINTS:
 - Do NOT perform code execution.
@@ -49,7 +50,7 @@ class RepoLensAgent:
         Production MUST use Vertex AI + ADC.
         GEMINI_API_KEY is allowed ONLY as an explicit local-development fallback.
         """
-        if settings.ENV == "production" or settings.USE_VERTEX_AI or (settings.GCP_PROJECT and not settings.GEMINI_API_KEY):
+        if settings.USE_VERTEX_AI or (settings.GCP_PROJECT and not settings.GEMINI_API_KEY):
             logger.info(
                 "Initializing GenAI client with Vertex AI ADC (project=%s, location=%s, model=%s)",
                 settings.GCP_PROJECT,
@@ -70,14 +71,32 @@ class RepoLensAgent:
             return genai.Client()
 
     def _build_adk_agent(self) -> Any:
-        """Try building ADK Agent instance, falling back gracefully if adk module unavailable."""
+        """Build the native ADK agent with the same authenticated Gemini client settings."""
         try:
             from google.adk.agents import Agent
+            from google.adk.models.google_llm import Gemini
+
+            client_kwargs = {}
+            if settings.USE_VERTEX_AI or (
+                settings.GCP_PROJECT and not settings.GEMINI_API_KEY
+            ):
+                client_kwargs = {
+                    "vertexai": True,
+                    "project": settings.GCP_PROJECT,
+                    "location": settings.GCP_LOCATION,
+                }
+            elif settings.GEMINI_API_KEY:
+                client_kwargs = {"api_key": settings.GEMINI_API_KEY}
+
             agent = Agent(
                 name="repolens_code_agent",
-                model=self.model_name,
+                model=Gemini(
+                    model=self.model_name,
+                    client_kwargs=client_kwargs,
+                ),
                 instruction=AGENT_INSTRUCTIONS,
                 tools=self.tools,
+                timeout=25,
             )
             logger.info("Successfully created ADK Agent: repolens_code_agent")
             return agent

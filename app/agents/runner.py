@@ -7,8 +7,9 @@ import logging
 import re
 import time
 from typing import Any, Dict, List, Optional
-from google import genai
 from google.genai import types
+from google.adk.agents import RunConfig
+from google.adk.runners import InMemoryRunner
 
 from app.config import settings
 from app.agents.repolens_agent import RepoLensAgent, AGENT_INSTRUCTIONS
@@ -26,7 +27,6 @@ class RepoLensAgentRunner:
     def __init__(self, agent: RepoLensAgent, tool_set: RepoLensToolSet):
         self.agent = agent
         self.tool_set = tool_set
-        self.client = agent.client
         self.model_name = agent.model_name
 
     async def run(
@@ -76,6 +76,7 @@ class RepoLensAgentRunner:
                 "tool_calls": tool_call_records,
                 "model": self.model_name,
                 "latency_ms": elapsed_ms,
+                "error": "timeout",
             }
         except Exception as exc:
             elapsed_ms = int((time.perf_counter() - start_time) * 1000)
@@ -86,6 +87,7 @@ class RepoLensAgentRunner:
                 "tool_calls": tool_call_records,
                 "model": self.model_name,
                 "latency_ms": elapsed_ms,
+                "error": "agent_execution_failed",
             }
 
     async def _execute_investigation(
@@ -95,104 +97,98 @@ class RepoLensAgentRunner:
         tool_call_records: List[Dict[str, str]],
         citations_found: List[Dict[str, Any]],
     ) -> Dict[str, Any]:
-        """Core multi-turn tool call loop."""
-        
-        # Tool dictionary mapping tool names to python callables
-        tool_map = {
-            "get_repository_structure": self.tool_set.get_repository_structure,
-            "search_code": self.tool_set.search_code,
-            "retrieve_relevant_chunks": self.tool_set.retrieve_relevant_chunks,
-            "read_file_range": self.tool_set.read_file_range,
-        }
+        """Execute the installed Google ADK runtime and collect its tool evidence."""
+        if self.agent.agent_instance is None:
+            raise RuntimeError("Google ADK runtime is not installed")
 
-        # Step 1: Initial call to retrieve relevant context or search repository
-        # For fast multi-turn loop, run initial retrieval tool call
-        tool_count = 0
+        app_name = "repolens"
+        user_id = f"repository-{self.tool_set.repository_id}"
+        session_id = f"query-{self.tool_set.trace_id}"
+        adk_runner = InMemoryRunner(
+            agent=self.agent.agent_instance,
+            app_name=app_name,
+        )
+        answer_text = ""
 
-        # Run semantic retrieval as first tool step automatically to bootstrap investigation
-        tool_count += 1
-        retrieval_res = await self.tool_set.retrieve_relevant_chunks(query=question, limit=5)
-        tool_call_records.append({
-            "tool": "retrieve_relevant_chunks",
-            "status": retrieval_res.get("status", "success"),
-        })
+        try:
+            await adk_runner.session_service.create_session(
+                app_name=app_name,
+                user_id=user_id,
+                session_id=session_id,
+            )
+            message = types.Content(
+                role="user",
+                parts=[types.Part(text=question)],
+            )
+            # ADK counts both tool-planning and final synthesis as LLM calls.
+            # Leave enough room for the final response while the system prompt
+            # keeps the actual repository investigation bounded to four tools.
+            run_config = RunConfig(max_llm_calls=max_tool_calls + 3)
 
-        if retrieval_res.get("status") == "success":
-            for chunk in retrieval_res.get("chunks", []):
-                citations_found.append({
-                    "file_path": chunk["file_path"],
-                    "start_line": chunk["line_start"],
-                    "end_line": chunk["line_end"],
-                })
+            async for event in adk_runner.run_async(
+                user_id=user_id,
+                session_id=session_id,
+                new_message=message,
+                run_config=run_config,
+            ):
+                for function_response in event.get_function_responses():
+                    response_data = function_response.response or {}
+                    if not isinstance(response_data, dict):
+                        response_data = {"result": response_data}
+                    tool_call_records.append(
+                        {
+                            "tool": function_response.name or "unknown_tool",
+                            "status": response_data.get("status", "success"),
+                        }
+                    )
+                    self._collect_tool_citations(
+                        response_data,
+                        citations_found,
+                    )
 
-        # If initial retrieval had no chunks, search code terms
-        if not retrieval_res.get("chunks") and tool_count < max_tool_calls:
-            tool_count += 1
-            search_res = await self.tool_set.search_code(query=question[:50], limit=5)
-            tool_call_records.append({
-                "tool": "search_code",
-                "status": search_res.get("status", "success"),
-            })
-            if search_res.get("status") == "success":
-                for m in search_res.get("matches", []):
-                    citations_found.append({
-                        "file_path": m["file_path"],
-                        "start_line": m["line_start"],
-                        "end_line": m["line_end"],
-                    })
+                if event.is_final_response() and event.content:
+                    answer_text = "\n".join(
+                        part.text
+                        for part in (event.content.parts or [])
+                        if part.text
+                    ).strip()
+        finally:
+            await adk_runner.close()
 
-        # Step 2: Build prompt with tool findings
-        context_str = self._format_tool_results_context(retrieval_res)
-        
-        prompt = f"""{AGENT_INSTRUCTIONS}
+        if not answer_text:
+            answer_text = (
+                "Insufficient evidence found in the indexed repository "
+                "to answer this question."
+            )
 
-INVESTIGATION CONTEXT & EVIDENCE:
-{context_str}
-
-USER QUESTION: {question}
-
-Provide a detailed, grounded answer based strictly on the retrieved context above. Cite file paths and line numbers in your response."""
-
-        # Step 3: LLM Generation
-        answer_text = await self._generate_llm_answer(prompt)
-        
-        if not answer_text or not answer_text.strip():
-            answer_text = "Insufficient evidence found in the indexed repository to answer this question."
-
-        # Extract extra citations mentioned in text (e.g. app/main.py:L10-25)
         self._extract_text_citations(answer_text, citations_found)
-
         return {"answer": answer_text}
 
-    async def _generate_llm_answer(self, prompt: str) -> str:
-        """Invoke GenAI client to generate final answer."""
-        try:
-            response = await self.client.aio.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.2,
-                    max_output_tokens=1024,
-                ),
-            )
-            return response.text or ""
-        except Exception as exc:
-            logger.error("LLM call failed in agent runner: %s", exc)
-            return "Failed to generate answer from LLM."
-
     @staticmethod
-    def _format_tool_results_context(retrieval_res: Dict[str, Any]) -> str:
-        """Format retrieved code chunks into prompt context."""
-        if retrieval_res.get("status") != "success" or not retrieval_res.get("chunks"):
-            return "No relevant code chunks were found in the repository."
+    def _collect_tool_citations(
+        response_data: Dict[str, Any],
+        citations: List[Dict[str, Any]],
+    ) -> None:
+        """Collect cited ranges from successful ADK tool responses."""
+        candidates = []
+        candidates.extend(response_data.get("chunks") or [])
+        candidates.extend(response_data.get("matches") or [])
+        if response_data.get("file_path"):
+            candidates.append(response_data)
 
-        parts = []
-        for i, c in enumerate(retrieval_res["chunks"], 1):
-            parts.append(
-                f"--- Evidence {i}: {c['file_path']} (lines {c['line_start']}-{c['line_end']}) ---\n"
-                f"{c['snippet']}\n"
+        for candidate in candidates:
+            if not isinstance(candidate, dict) or not candidate.get("file_path"):
+                continue
+            citations.append(
+                {
+                    "file_path": candidate["file_path"],
+                    "start_line": candidate.get("line_start", 1),
+                    "end_line": candidate.get(
+                        "line_end",
+                        candidate.get("line_start", 1),
+                    ),
+                }
             )
-        return "\n".join(parts)
 
     @staticmethod
     def _extract_text_citations(text_content: str, citations: List[Dict[str, Any]]) -> None:

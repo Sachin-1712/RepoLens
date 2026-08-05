@@ -18,11 +18,10 @@ def test_health_check(client):
 
 
 def test_root_redirect(client):
-    """GET / should return welcome message."""
-    response = client.get("/")
-    assert response.status_code == 200
-    data = response.json()
-    assert "RepoLens" in data["message"]
+    """GET / should send portfolio visitors directly to the UI."""
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/ui/"
 
 
 def test_create_repository_invalid_url(client):
@@ -97,3 +96,14 @@ def test_update_repository_not_found(client):
             json={"action": "reanalyze"}
         )
         assert response.status_code == 404
+
+
+def test_public_demo_blocks_repository_mutations(client, monkeypatch):
+    """A portfolio deployment must preserve its curated repository index."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "DEMO_READ_ONLY", True)
+    response = client.delete("/api/v1/repositories/1")
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["error"] == "Public demo is read-only"

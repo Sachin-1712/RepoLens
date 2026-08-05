@@ -34,4 +34,4 @@ USER appuser
 
 # ── Default command: run the API server ──────────────────
 EXPOSE 8080
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_repos.py && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

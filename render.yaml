@@ -6,9 +6,24 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free
     region: singapore
+    healthCheckPath: /api/v1/health
     envVars:
       - key: APP_NAME
         value: RepoLens
+      - key: ENV
+        value: production
+      - key: LLM_MODEL
+        value: gemini-3.6-flash
+      - key: GEMINI_MODEL
+        value: gemini-3.6-flash
+      - key: LLM_REQUEST_TIMEOUT_SECONDS
+        value: "12"
+      - key: ADK_ENABLED
+        value: "true"
+      - key: DEMO_READ_ONLY
+        value: "true"
+      - key: USE_CELERY
+        value: "false"
       - key: GEMINI_API_KEY
         sync: false
       - key: DATABASE_URL

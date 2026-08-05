@@ -7,6 +7,7 @@ import pathlib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import repositories, questions, analysis, agent
@@ -14,6 +15,10 @@ from app.config import settings
 from app.database import engine, Base
 
 logger = logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO if not settings.DEBUG else logging.DEBUG,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
 
 
 from sqlalchemy import text
@@ -45,7 +50,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -68,12 +73,7 @@ app.include_router(
 # ── Root redirect to docs ────────────────────────────────
 @app.get("/", include_in_schema=False)
 async def root():
-    return {
-        "message": "Welcome to RepoLens",
-        "docs": "/docs",
-        "ui": "/ui",
-        "version": settings.APP_VERSION,
-    }
+    return RedirectResponse(url="/ui/", status_code=307)
 
 
 # ── Frontend UI (served at /ui) ──────────────────────────

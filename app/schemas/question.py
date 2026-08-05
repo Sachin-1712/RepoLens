@@ -45,7 +45,10 @@ class QuestionResponse(BaseModel):
     processing_time_ms: Optional[int] = None
     created_at: datetime
 
-    model_config = {"from_attributes": True}
+    model_config = {
+        "from_attributes": True,
+        "protected_namespaces": (),
+    }
 
 
 class QuestionListResponse(BaseModel):

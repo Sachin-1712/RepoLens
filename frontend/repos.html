@@ -30,7 +30,7 @@
             },
         }
     </script>
-    <link rel="stylesheet" href="style.css"/>
+    <link rel="stylesheet" href="style.css?v=20260805"/>
 </head>
 <body class="bg-[#000000] text-on-surface font-body selection:bg-primary/30">
 
@@ -47,14 +47,14 @@
         <a class="text-[#cbc3d7] hover:text-white transition-colors duration-400 font-['Inter'] tracking-[0.2em] uppercase text-xs" href="index.html">Explore</a>
     </div>
     <div class="flex items-center gap-6">
-        <span class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">settings</span>
-        <span class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">account_circle</span>
+        <a href="/docs" target="_blank" aria-label="API documentation" class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">menu_book</a>
+        <a href="https://github.com/Sachin-1712/RepoLens" target="_blank" rel="noopener" aria-label="RepoLens source on GitHub" class="material-symbols-outlined text-[#cebdff] cursor-pointer hover:bg-white/5 transition-all duration-500 p-2 rounded">code</a>
     </div>
 </nav>
 
 <div class="flex min-h-screen pt-20">
     <!-- Sidebar -->
-    <aside class="hidden md:flex flex-col py-8 px-4 h-[calc(100vh-5rem)] w-64 border-r border-white/5 bg-[#0e0e0e] sticky top-20 editorial-shadow">
+    <aside id="sidebar" class="hidden md:flex flex-col py-8 px-4 h-[calc(100vh-5rem)] w-64 border-r border-white/5 bg-[#0e0e0e] sticky top-20 editorial-shadow">
         <nav class="flex-1 space-y-8">
             <div class="space-y-4">
                 <a data-nav="index.html" class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="index.html">
@@ -63,8 +63,8 @@
                 <a data-nav="repos.html" class="flex items-center gap-3 text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 font-['Inter'] tracking-widest uppercase text-[10px]" href="repos.html">
                     <span class="material-symbols-outlined text-sm">database</span> Active Index
                 </a>
-                <a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="#">
-                    <span class="material-symbols-outlined text-sm">tune</span> Settings
+                <a class="flex items-center gap-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 font-['Inter'] tracking-widest uppercase text-[10px] transition-all duration-300" href="/api/v1/health" target="_blank">
+                    <span class="material-symbols-outlined text-sm">monitor_heart</span> System Status
                 </a>
             </div>
             <div class="pt-6">
@@ -198,14 +198,28 @@
     </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20260805"></script>
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const repoList = document.getElementById("repo-list");
     const emptyState = document.getElementById("empty-state");
     const addModal = document.getElementById("add-modal");
     const deleteModal = document.getElementById("delete-modal");
     let deleteTargetId = null;
+    let readOnly = false;
+
+    try {
+        const capabilities = await fetchCapabilities();
+        readOnly = Boolean(capabilities?.deployment?.read_only);
+    } catch (error) {
+        readOnly = false;
+    }
+
+    if (readOnly) {
+        document.getElementById("fab-add").classList.add("hidden");
+        document.getElementById("sidebar-add-btn").classList.add("hidden");
+        document.getElementById("empty-add-btn")?.classList.add("hidden");
+    }
 
     // Open/close modal
     function openAddModal() { addModal.classList.add("active"); }
@@ -254,18 +268,21 @@ document.addEventListener("DOMContentLoaded", () => {
             ready:   { color: "secondary", glow: "status-glow-green", label: "Synced" },
             pending: { color: "tertiary", glow: "status-glow-pulse", label: "Queued" },
             analyzing: { color: "tertiary", glow: "status-glow-pulse", label: "Indexing" },
-            error:   { color: "error", glow: "", label: "Error" },
+            failed:  { color: "error", glow: "", label: "Failed" },
         };
         const s = map[status] || { color: "on-surface-variant", glow: "", label: status };
         return `<div class="w-1.5 h-1.5 rounded-full bg-${s.color} ${s.glow}"></div>
                 <span class="text-[9px] tracking-[0.2em] uppercase text-${s.color}">${s.label}</span>`;
     }
 
+    let repoNames = new Map();
+
     // Load repos
     async function loadRepos() {
         try {
             const data = await fetchRepos();
             const repos = data.repositories;
+            repoNames = new Map(repos.map(repo => [repo.id, repo.name]));
 
             // Stats
             document.getElementById("stat-total").textContent = data.total;
@@ -307,10 +324,12 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <div class="text-lg font-light tracking-widest text-secondary">${escapeHtml(r.branch)}</div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button onclick="openDeleteModal(${r.id}, '${escapeHtml(r.name)}')" class="text-on-surface-variant/20 hover:text-error transition-colors p-1 cursor-pointer">
+                                ${readOnly ? '' : `<button onclick="openDeleteModal(${r.id})" aria-label="Delete ${escapeHtml(r.name)}" class="text-on-surface-variant/20 hover:text-error transition-colors p-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-lg">delete</span>
-                                </button>
-                                ${r.status === "ready" ? `<a href="index.html" class="text-primary/30 group-hover:text-primary transition-colors cursor-pointer"><span class="material-symbols-outlined">arrow_forward_ios</span></a>` : ""}
+                                </button>`}
+                                ${r.status === "ready" ? `<a href="index.html?repo=${r.id}" aria-label="Ask questions about ${escapeHtml(r.name)}" class="text-primary/30 group-hover:text-primary transition-colors cursor-pointer"><span class="material-symbols-outlined">arrow_forward_ios</span></a>` : ""}
+                                ${!readOnly && (r.status === "pending" || r.status === "failed") ? `<button onclick="startIndexing(${r.id})" aria-label="Index ${escapeHtml(r.name)}" title="Build a real searchable index" class="text-primary/40 hover:text-primary transition-colors p-1 cursor-pointer"><span class="material-symbols-outlined">play_arrow</span></button>` : ""}
+                                ${r.status === "analyzing" ? `<span aria-label="Indexing ${escapeHtml(r.name)}" title="Indexing in progress" class="text-tertiary/70 p-1"><span class="material-symbols-outlined animate-spin">progress_activity</span></span>` : ""}
                             </div>
                         </div>
                     </div>
@@ -329,10 +348,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Expose delete and quick select handlers
-    window.openDeleteModal = function(id, name) {
+    window.openDeleteModal = function(id) {
         deleteTargetId = id;
+        const name = repoNames.get(id) || `repository #${id}`;
         document.getElementById("delete-msg").textContent = `Delete "${name}" and all associated data?`;
         deleteModal.classList.add("active");
+    };
+
+    window.startIndexing = async function(id) {
+        try {
+            await reanalyzeRepo(id);
+            showToast("Real repository indexing started", "success");
+            loadRepos();
+        } catch (e) {
+            showToast(e.message, "error");
+        }
     };
 
     window.quickSelectRepo = function(repoPath) {

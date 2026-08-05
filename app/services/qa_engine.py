@@ -65,7 +65,7 @@ class QAEngine:
         prompt = self._build_prompt(question, context)
 
         # 4. Generate answer via LLM
-        answer_text = await self._generate_answer(prompt)
+        answer_text, model_used = await self._generate_answer(prompt)
 
         elapsed_ms = int((time.perf_counter() - start) * 1000)
 
@@ -87,7 +87,7 @@ class QAEngine:
                 max(c["similarity"] for c in relevant_chunks), 3
             ),
             "sources": sources,
-            "model_used": settings.LLM_MODEL,
+            "model_used": model_used,
             "processing_time_ms": elapsed_ms,
             "error": answer_text is None,
         }
@@ -166,7 +166,8 @@ ANSWER:"""
 
     # ── LLM call (Gemini API) ─────────────────────────────
 
-    async def _generate_answer(self, prompt: str) -> str:
+    async def _generate_answer(self, prompt: str) -> tuple[str, str]:
         """Call Gemini API for text generation."""
         llm = get_llm_provider()
-        return await llm.generate_answer(prompt)
+        answer = await llm.generate_answer(prompt)
+        return answer or "", getattr(llm, "model_used", settings.LLM_MODEL)
