@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.config import settings
 from app.models.repository import Repository
 from app.models.question import Question
 from app.agents.tools import RepoLensToolSet
@@ -32,21 +33,21 @@ class AgentQuestionCreate(BaseModel):
         min_length=1,
         max_length=1000,
         description="The question to ask the RepoLens ADK code agent.",
-        example="What authentication methods are used in this codebase?",
+        examples=["What authentication methods are used in this codebase?"],
     )
 
 
 class Citation(BaseModel):
     """Citation specifying file path and line range."""
-    file_path: str = Field(..., example="app/main.py")
-    start_line: int = Field(..., example=1)
-    end_line: int = Field(..., example=20)
+    file_path: str = Field(..., examples=["app/main.py"])
+    start_line: int = Field(..., examples=[1])
+    end_line: int = Field(..., examples=[20])
 
 
 class ToolCallRecord(BaseModel):
     """Audit record of a tool execution during investigation."""
-    tool: str = Field(..., example="retrieve_relevant_chunks")
-    status: str = Field(..., example="success")
+    tool: str = Field(..., examples=["retrieve_relevant_chunks"])
+    status: str = Field(..., examples=["success"])
 
 
 class AgentQuestionResponse(BaseModel):
@@ -99,6 +100,18 @@ async def ask_agent_question(
             },
         )
 
+    if not settings.ADK_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error": "ADK Agent mode is not enabled",
+                "message": (
+                    "Classic RAG remains available. Enable ADK only after "
+                    "installing its runtime and configuring a billed Gemini or Vertex project."
+                ),
+            },
+        )
+
     # 2. Instantiate repository-bound toolset (repository_id is NOT an LLM argument)
     tool_set = RepoLensToolSet(
         db=db,
@@ -108,10 +121,30 @@ async def ask_agent_question(
 
     # 3. Create ADK Agent and Runner
     agent = RepoLensAgent(tools=tool_set.get_tools())
+    if agent.agent_instance is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error": "Google ADK runtime is unavailable",
+                "message": "Install the pinned optional ADK dependencies before enabling this mode.",
+            },
+        )
     runner = RepoLensAgentRunner(agent=agent, tool_set=tool_set)
 
     # 4. Execute investigation
     agent_output = await runner.run(question=payload.question)
+    if agent_output.get("error"):
+        raise HTTPException(
+            status_code=(
+                status.HTTP_504_GATEWAY_TIMEOUT
+                if agent_output["error"] == "timeout"
+                else status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail={
+                "error": "ADK Agent could not complete the investigation",
+                "reason": agent_output["error"],
+            },
+        )
 
     citations = [Citation(**c) for c in agent_output["citations"]]
     tool_calls = [ToolCallRecord(**t) for t in agent_output["tool_calls"]]
@@ -121,8 +154,16 @@ async def ask_agent_question(
         repository_id=repo_id,
         question_text=payload.question,
         answer_text=agent_output["answer"],
-        confidence_score=0.9, # ADK doesn't return confidence score yet
-        sources=agent_output["citations"],
+        confidence_score=None,
+        sources=[
+            {
+                "file": citation["file_path"],
+                "line_start": citation["start_line"],
+                "line_end": citation["end_line"],
+                "relevance_score": 1.0,
+            }
+            for citation in agent_output["citations"]
+        ],
         model_used=agent_output["model"],
         processing_time_ms=agent_output["latency_ms"],
     )

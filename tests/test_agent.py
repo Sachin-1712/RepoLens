@@ -61,7 +61,9 @@ def test_agent_question_success(mock_run, client):
     }
 
     # We mock the DB query for repository existence and DB commit/refresh
-    with patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_db_exec, \
+    with patch("app.api.agent.settings.ADK_ENABLED", True), \
+         patch("app.api.agent.RepoLensAgent._build_adk_agent", return_value=MagicMock()), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_db_exec, \
          patch("sqlalchemy.ext.asyncio.AsyncSession.add") as mock_db_add, \
          patch("sqlalchemy.ext.asyncio.AsyncSession.commit") as mock_db_commit, \
          patch("sqlalchemy.ext.asyncio.AsyncSession.refresh") as mock_db_refresh:
@@ -128,6 +130,9 @@ def test_agent_question_invalid_payload(client):
 async def test_tool_repository_isolation():
     """Verify tool calls are isolated to the bound repository_id."""
     mock_db = AsyncMock()
+    mock_result = MagicMock()
+    mock_result.fetchall.return_value = []
+    mock_db.execute.return_value = mock_result
     
     # ToolSet for Repo A (id=101)
     toolset_a = RepoLensToolSet(db=mock_db, repository_id=101, trace_id="trace-a")
@@ -135,7 +140,6 @@ async def test_tool_repository_isolation():
     toolset_b = RepoLensToolSet(db=mock_db, repository_id=202, trace_id="trace-b")
 
     # Call search_code on ToolSet A
-    mock_db.execute.return_value.fetchall.return_value = []
     await toolset_a.search_code("database")
     
     # Verify execute was called with repo_id = 101

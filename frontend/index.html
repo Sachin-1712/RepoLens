@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>REPOLENS | Search</title>
+    <title>RepoLens | Ask any codebase</title>
+    <meta name="description" content="Explore indexed GitHub repositories with citation-first, retrieval-augmented code intelligence."/>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700;800&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
@@ -30,7 +31,7 @@
             },
         }
     </script>
-    <link rel="stylesheet" href="style.css"/>
+    <link rel="stylesheet" href="style.css?v=20260805"/>
 </head>
 <body class="font-body selection:bg-primary selection:text-on-primary">
 
@@ -47,12 +48,12 @@
         <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cebdff] border-b border-[#cebdff] pb-1" href="index.html">Explore</a>
     </div>
     <div class="flex items-center space-x-6">
-        <button class="text-[#cbc3d7] hover:bg-white/5 p-2 transition-all duration-500 rounded-full">
-            <span class="material-symbols-outlined">settings</span>
-        </button>
-        <button class="text-[#cbc3d7] hover:bg-white/5 p-2 transition-all duration-500 rounded-full">
-            <span class="material-symbols-outlined">account_circle</span>
-        </button>
+        <a href="/docs" target="_blank" aria-label="API documentation" class="text-[#cbc3d7] hover:bg-white/5 p-2 transition-all duration-500 rounded-full">
+            <span class="material-symbols-outlined">menu_book</span>
+        </a>
+        <a href="https://github.com/Sachin-1712/RepoLens" target="_blank" rel="noopener" aria-label="RepoLens source on GitHub" class="text-[#cbc3d7] hover:bg-white/5 p-2 transition-all duration-500 rounded-full">
+            <span class="material-symbols-outlined">code</span>
+        </a>
     </div>
 </nav>
 
@@ -69,13 +70,13 @@
                     <span class="material-symbols-outlined text-sm">database</span>
                     <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Active Index</span>
                 </a>
-                <a class="flex items-center space-x-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] transition-all duration-300 py-2" href="#">
-                    <span class="material-symbols-outlined text-sm">tune</span>
-                    <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Settings</span>
+                <a class="flex items-center space-x-3 text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] transition-all duration-300 py-2" href="/api/v1/health" target="_blank">
+                    <span class="material-symbols-outlined text-sm">monitor_heart</span>
+                    <span class="font-['Inter'] tracking-widest uppercase text-[10px]">System Status</span>
                 </a>
             </div>
             <div class="pt-8 px-2">
-                <button onclick="window.location.href='repos.html'" class="w-full flex items-center justify-center bg-gradient-to-br from-primary to-primary-container text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] py-3 rounded-sm font-bold shadow-lg shadow-primary/10 transition-transform active:scale-95">
+                <button id="sidebar-index-repo" onclick="window.location.href='repos.html'" class="w-full flex items-center justify-center bg-gradient-to-br from-primary to-primary-container text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] py-3 rounded-sm font-bold shadow-lg shadow-primary/10 transition-transform active:scale-95">
                     <span class="material-symbols-outlined text-sm mr-1">add</span><span>Index New Repo</span>
                 </button>
             </div>
@@ -89,17 +90,28 @@
     </aside>
 
     <!-- Main Content – Ask Canvas -->
-    <main class="flex-grow flex flex-col items-center justify-center p-6 bg-black">
-        <div class="w-full max-w-4xl text-center space-y-20">
+    <main class="flex-grow flex flex-col items-center p-6 md:p-10 bg-black">
+        <div class="w-full max-w-5xl text-center space-y-12">
             <!-- Hero Header -->
-            <div class="space-y-4">
-                <h1 class="text-on-surface text-4xl md:text-6xl font-extralight tracking-[0.4em] uppercase">S E A R C H</h1>
-                <p class="text-on-surface-variant text-sm tracking-[0.2em] font-light">
-                    Navigate the codebase with architectural precision
+            <div class="space-y-5 pt-4">
+                <div class="inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/5 px-4 py-2 text-[9px] tracking-[0.28em] uppercase text-secondary">
+                    <span class="h-1.5 w-1.5 rounded-full bg-secondary status-glow-green"></span>
+                    Live code intelligence
+                </div>
+                <h1 class="text-on-surface text-4xl md:text-6xl font-extralight tracking-[0.22em] uppercase">Ask the codebase</h1>
+                <p class="text-on-surface-variant text-sm md:text-base tracking-[0.08em] font-light max-w-2xl mx-auto leading-relaxed">
+                    Understand unfamiliar repositories in minutes, with answers grounded in real source code.
                 </p>
+                <div class="flex flex-wrap items-center justify-center gap-x-7 gap-y-2 pt-2 text-[9px] tracking-[0.2em] uppercase text-on-surface-variant/50">
+                    <span><strong id="stat-ready-repos" class="text-primary font-medium">—</strong> repos ready</span>
+                    <span class="hidden sm:inline text-white/15">/</span>
+                    <span><strong id="stat-source-files" class="text-secondary font-medium">—</strong> source files</span>
+                    <span class="hidden sm:inline text-white/15">/</span>
+                    <span><strong class="text-on-surface font-medium">Gemini 3.6 Flash</strong></span>
+                </div>
             </div>
 
-            <div class="flex flex-col md:flex-row items-center justify-center gap-8 mx-auto max-w-2xl">
+            <div class="flex flex-col md:flex-row items-center justify-center gap-8 mx-auto max-w-3xl">
                 <!-- Repo Selector -->
                 <div class="relative w-full flex-1">
                     <label class="text-[10px] tracking-[0.3em] uppercase text-primary/60 block mb-2 text-left">Target Repository</label>
@@ -115,15 +127,18 @@
                         <button id="mode-rag" class="mode-toggle flex-1 py-3 px-2 text-[10px] font-bold uppercase tracking-widest bg-secondary/20 text-secondary transition-colors">Classic RAG</button>
                         <button id="mode-adk" class="mode-toggle flex-1 py-3 px-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:bg-white/5 transition-colors">ADK Agent</button>
                     </div>
+                    <p id="mode-status" class="mt-2 text-left text-[9px] tracking-wider text-on-surface-variant/50">
+                        Grounded retrieval with cited source snippets.
+                    </p>
                 </div>
             </div>
 
             <!-- Query Bar -->
-            <div class="relative group">
+            <div class="relative group max-w-4xl mx-auto">
                 <div class="absolute -inset-1 bg-gradient-to-r from-primary/20 via-secondary/20 to-primary/20 blur-2xl opacity-20 group-hover:opacity-40 transition-opacity duration-1000"></div>
                 <div class="relative flex items-center border-b border-white/10 focus-within:border-primary transition-colors duration-700 py-6 px-4">
                     <span class="material-symbols-outlined text-primary/40 mr-6 text-3xl" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
-                    <input id="query-input" class="bg-transparent border-none focus:ring-0 w-full text-2xl md:text-3xl font-light tracking-wide text-on-surface placeholder:text-surface-bright placeholder:tracking-[0.15em] transition-all" placeholder="WHERE IS THE AUTH LOGIC DEFINED?" type="text"/>
+                    <input id="query-input" aria-label="Ask a question about the selected repository" class="bg-transparent border-none focus:ring-0 w-full text-xl md:text-3xl font-light tracking-wide text-on-surface placeholder:text-on-surface-variant/30 placeholder:tracking-[0.08em] transition-all" placeholder="What is this repository about?" type="text"/>
                     <button id="query-submit" class="ml-4 p-2 text-primary hover:scale-110 transition-transform">
                         <span class="material-symbols-outlined text-3xl">arrow_forward</span>
                     </button>
@@ -155,26 +170,26 @@
             </div>
 
             <!-- Feature Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12 opacity-80 hover:opacity-100 transition-opacity duration-1000">
-                <div class="bg-surface-container-low p-8 text-left space-y-4 border border-white/5 hover:bg-surface-container-high transition-all duration-500">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-8 opacity-90 hover:opacity-100 transition-opacity duration-1000">
+                <div class="bg-surface-container-low p-6 text-left space-y-4 border border-white/5 hover:border-primary/20 hover:bg-surface-container-high transition-all duration-500">
                     <span class="material-symbols-outlined text-primary text-xl">account_tree</span>
-                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">Contextual Index</h3>
+                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">Semantic Index</h3>
                     <p class="text-on-surface-variant text-sm font-light leading-relaxed">
-                        RepoLens indexes the semantic relationships between functions, not just the text.
+                        Real repository files are chunked and embedded for meaning-aware retrieval.
                     </p>
                 </div>
-                <div class="bg-surface-container-low p-8 text-left space-y-4 border border-white/5 hover:bg-surface-container-high transition-all duration-500">
+                <div class="bg-surface-container-low p-6 text-left space-y-4 border border-white/5 hover:border-secondary/20 hover:bg-surface-container-high transition-all duration-500">
                     <span class="material-symbols-outlined text-secondary text-xl">terminal</span>
-                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">RAG-Powered</h3>
+                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">Grounded Answers</h3>
                     <p class="text-on-surface-variant text-sm font-light leading-relaxed">
-                        Retrieval-augmented generation grounds answers in actual code, with source references.
+                        Gemini explains architecture and behavior using the most relevant code context.
                     </p>
                 </div>
-                <div class="bg-surface-container-low p-8 text-left space-y-4 border border-white/5 hover:bg-surface-container-high transition-all duration-500">
-                    <span class="material-symbols-outlined text-tertiary text-xl">history</span>
-                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">History Aware</h3>
+                <div class="bg-surface-container-low p-6 text-left space-y-4 border border-white/5 hover:border-tertiary/20 hover:bg-surface-container-high transition-all duration-500">
+                    <span class="material-symbols-outlined text-tertiary text-xl">fact_check</span>
+                    <h3 class="font-['Inter'] tracking-widest uppercase text-xs text-on-surface">Citation First</h3>
                     <p class="text-on-surface-variant text-sm font-light leading-relaxed">
-                        Ask about how logic changed over time across multiple commits and branches.
+                        Every answer exposes file paths, line ranges, relevance, and retrieved snippets.
                     </p>
                 </div>
             </div>
@@ -202,13 +217,14 @@
     <div class="w-full h-full bg-gradient-to-r from-transparent via-primary/40 to-transparent" style="animation: shimmer 4s infinite;"></div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20260805"></script>
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
     const repoSelect = document.getElementById("repo-select");
     const queryInput = document.getElementById("query-input");
     const querySubmit = document.getElementById("query-submit");
     const queryLoading = document.getElementById("query-loading");
+    const requestedRepoId = new URLSearchParams(window.location.search).get("repo");
 
     // Load repos into selector
     try {
@@ -224,6 +240,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 opt.className = "bg-[#1b1b1b]";
                 repoSelect.appendChild(opt);
             });
+            document.getElementById("stat-ready-repos").textContent = data.repositories.length.toLocaleString();
+            const sourceFiles = data.repositories.reduce((sum, repo) => sum + (repo.total_files || 0), 0);
+            document.getElementById("stat-source-files").textContent = sourceFiles.toLocaleString();
+            if (requestedRepoId && data.repositories.some(r => String(r.id) === requestedRepoId)) {
+                repoSelect.value = requestedRepoId;
+            }
         }
         // Also load ALL repos if none are ready
         if (data.repositories.length === 0) {
@@ -256,19 +278,44 @@ document.addEventListener("DOMContentLoaded", async () => {
     let currentMode = "rag";
     const modeRagBtn = document.getElementById("mode-rag");
     const modeAdkBtn = document.getElementById("mode-adk");
+    const modeStatus = document.getElementById("mode-status");
+    let adkAvailable = false;
+
+    try {
+        const capabilities = await fetchCapabilities();
+        adkAvailable = Boolean(capabilities?.adk_agent?.available);
+        if (capabilities?.deployment?.read_only) {
+            document.getElementById("sidebar-index-repo")?.classList.add("hidden");
+        }
+    } catch (error) {
+        adkAvailable = false;
+    }
+
+    if (!adkAvailable) {
+        modeAdkBtn.disabled = true;
+        modeAdkBtn.setAttribute("aria-disabled", "true");
+        modeAdkBtn.classList.add("opacity-35", "cursor-not-allowed");
+        modeAdkBtn.title = "Experimental ADK mode is not enabled on this deployment";
+    }
     
     function setMode(mode) {
+        if (mode === "adk" && !adkAvailable) {
+            showToast("ADK Agent is experimental and unavailable on this deployment", "info");
+            return;
+        }
         currentMode = mode;
         if (mode === "rag") {
             modeRagBtn.classList.add("bg-secondary/20", "text-secondary");
             modeRagBtn.classList.remove("text-on-surface-variant", "hover:bg-white/5");
             modeAdkBtn.classList.add("text-on-surface-variant", "hover:bg-white/5");
             modeAdkBtn.classList.remove("bg-secondary/20", "text-secondary");
+            modeStatus.textContent = "Grounded retrieval with cited source snippets.";
         } else {
             modeAdkBtn.classList.add("bg-secondary/20", "text-secondary");
             modeAdkBtn.classList.remove("text-on-surface-variant", "hover:bg-white/5");
             modeRagBtn.classList.add("text-on-surface-variant", "hover:bg-white/5");
             modeRagBtn.classList.remove("bg-secondary/20", "text-secondary");
+            modeStatus.textContent = "Experimental multi-step investigation using Google ADK.";
         }
     }
 
@@ -304,13 +351,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 result = await askQuestion(repoId, question);
                 window.location.href = `response.html?id=${result.question_id}&repo=${repoId}&mode=rag`;
             } else {
-                // For ADK mode, we'll need a different endpoint or payload
-                // Assuming it's the same endpoint but with a mode param or different function
-                result = await apiFetch(`/repositories/${repoId}/agent/questions`, {
-                    method: "POST",
-                    body: JSON.stringify({ question }),
-                });
-                window.location.href = `response.html?id=${result.id || result.question_id || btoa(Date.now().toString())}&repo=${repoId}&mode=adk`;
+                result = await askAgentQuestion(repoId, question);
+                window.location.href = `response.html?id=${result.question_id}&repo=${repoId}&mode=adk`;
             }
         } catch (e) {
             showToast(e.message || "Failed to get answer", "error");

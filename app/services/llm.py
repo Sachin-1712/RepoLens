@@ -3,6 +3,7 @@ LLM Provider interface and implementations.
 """
 
 import abc
+import asyncio
 import logging
 from typing import Optional
 
@@ -26,6 +27,8 @@ class GeminiLLMProvider(LLMProvider):
 
     def __init__(self):
         self.model_name = settings.LLM_MODEL
+        self.model_used = "extractive-fallback"
+        self.client = None
         if settings.USE_VERTEX_AI or (settings.GCP_PROJECT and not settings.GEMINI_API_KEY):
             logger.info("Initializing GenAI client with Vertex AI ADC (project=%s, location=%s)", settings.GCP_PROJECT, settings.GCP_LOCATION)
             client_args = {"vertexai": True}
@@ -38,12 +41,20 @@ class GeminiLLMProvider(LLMProvider):
             logger.info("Initializing GenAI client with GEMINI_API_KEY")
             self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
         else:
-            logger.warning("Neither GEMINI_API_KEY nor Vertex AI settings configured; falling back to default genai.Client()")
-            self.client = genai.Client()
+            logger.warning(
+                "Neither GEMINI_API_KEY nor Vertex AI is configured; "
+                "Classic RAG will use extractive fallback mode."
+            )
 
     async def generate_answer(self, prompt: str) -> Optional[str]:
         """Call Gemini API for text generation with candidate model fallback and local context synthesis backup."""
-        candidate_models = [self.model_name, "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
+        if self.client is None:
+            return self._generate_extractive_fallback(prompt)
+
+        candidate_models = [
+            self.model_name,
+            "gemini-3.5-flash-lite",
+        ]
         # Deduplicate while preserving order
         unique_models = []
         for m in candidate_models:
@@ -52,20 +63,42 @@ class GeminiLLMProvider(LLMProvider):
 
         for model in unique_models:
             try:
-                response = await self.client.aio.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config=genai.types.GenerateContentConfig(
-                        temperature=0.2,
-                        max_output_tokens=768,
-                    )
+                response = await asyncio.wait_for(
+                    self.client.aio.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config=genai.types.GenerateContentConfig(
+                            temperature=0.2,
+                            max_output_tokens=1024,
+                        ),
+                    ),
+                    timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS,
                 )
                 if response and response.text:
+                    self.model_used = model
                     return response.text
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "LLM generation timed out after %.1fs with model %s",
+                    settings.LLM_REQUEST_TIMEOUT_SECONDS,
+                    model,
+                )
             except Exception as exc:
                 logger.warning("LLM generation failed with model %s: %s", model, exc)
+                error_text = str(exc).upper()
+                if any(
+                    marker in error_text
+                    for marker in (
+                        "RESOURCE_EXHAUSTED",
+                        "PERMISSION_DENIED",
+                        "UNAUTHENTICATED",
+                        "API_KEY_INVALID",
+                    )
+                ):
+                    break
 
         # Smart Extractive Synthesis Fallback when cloud LLM API quota/key is limited
+        self.model_used = "extractive-fallback"
         logger.info("Falling back to RAG context extraction engine.")
         return self._generate_extractive_fallback(prompt)
 
@@ -82,7 +115,7 @@ class GeminiLLMProvider(LLMProvider):
             context_str = parts[0]
             question_str = parts[1].split("\n\nANSWER:")[0].strip()
 
-        header = f"### 🔍 Code Analysis: {question_str}\n\n"
+        header = f"### Code Analysis: {question_str}\n\n"
         header += "Based on vector search over indexed repository files, here are the key findings:\n\n"
         
         if not context_str:
@@ -99,12 +132,15 @@ class GeminiLLMProvider(LLMProvider):
             code_body = "\n".join(lines[1:8])  # top lines snippet
             
             findings.append(
-                f"#### 📄 `{file_info}`\n"
+                f"#### `{file_info}`\n"
                 f"```python\n{code_body}\n```"
             )
 
         summary = "\n\n".join(findings)
-        summary += "\n\n> 💡 *Note: Operating in RAG Extractive Mode. To enable full generative AI synthesis, provide a valid `GEMINI_API_KEY` or Vertex AI credentials in settings.*"
+        summary += (
+            "\n\n> *RepoLens used extractive RAG because the generative model "
+            "was unavailable. Source citations remain grounded in the index.*"
+        )
         return header + summary
 
 

@@ -7,6 +7,7 @@ GET /health                        – Service health check
 """
 
 from datetime import datetime, timezone
+import importlib.util
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, func as sa_func
@@ -138,7 +139,7 @@ async def get_statistics(
             total_lines=repo.total_lines,
             total_functions=func_count,
             total_classes=class_count,
-            languages={},
+            languages=repo.languages or {},
         ),
         usage_statistics=UsageStatistics(
             total_questions_asked=q_count,
@@ -171,8 +172,54 @@ async def health_check(
         timestamp=datetime.now(timezone.utc),
         services={
             "database": db_status,
-            "redis": "connected",  # TODO: actual ping
-            "ai_service": "available",
+            "task_queue": (
+                "celery"
+                if settings.USE_CELERY
+                else "local_background_tasks"
+            ),
+            "ai_service": (
+                "vertex_configured"
+                if settings.USE_VERTEX_AI
+                else "gemini_key_configured"
+                if settings.GEMINI_API_KEY
+                else "extractive_only"
+            ),
+            "adk_agent": "enabled" if settings.ADK_ENABLED else "disabled",
         },
         version=settings.APP_VERSION,
     )
+
+
+@router.get(
+    "/capabilities",
+    summary="Report runtime feature availability",
+)
+async def capabilities() -> dict:
+    """Expose feature flags without leaking credentials."""
+    try:
+        adk_installed = importlib.util.find_spec("google.adk") is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        adk_installed = False
+
+    generative_configured = bool(
+        settings.GEMINI_API_KEY
+        or (settings.USE_VERTEX_AI and settings.GCP_PROJECT)
+    )
+    return {
+        "classic_rag": {
+            "available": True,
+            "generative_configured": generative_configured,
+            "fallback": "extractive-rag",
+        },
+        "adk_agent": {
+            "available": bool(
+                settings.ADK_ENABLED and adk_installed and generative_configured
+            ),
+            "enabled": settings.ADK_ENABLED,
+            "runtime_installed": adk_installed,
+            "experimental": True,
+        },
+        "deployment": {
+            "read_only": settings.DEMO_READ_ONLY,
+        },
+    }

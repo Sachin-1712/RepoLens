@@ -3,7 +3,7 @@ Pydantic schemas for Repository request/response validation.
 """
 
 from datetime import datetime
-from typing import Optional, Dict, List
+from typing import Any, Optional, Dict, List
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -66,7 +66,7 @@ class RepositoryResponse(BaseModel):
     description: Optional[str] = None
     total_files: int = 0
     total_lines: int = 0
-    languages: Dict[str, int] = {}
+    languages: Dict[str, Any] = {}
     analyzed_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime

@@ -140,7 +140,7 @@ body {
 }
 
 /* ─── Markdown rendered content ─── */
-.md-content h1, .md-content h2, .md-content h3 { color: #cebdff; margin: 1.5rem 0 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.75rem; }
+.md-content h1, .md-content h2, .md-content h3, .md-content h4 { color: #cebdff; margin: 1.5rem 0 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.75rem; }
 .md-content p { color: #cbc3d7; line-height: 1.8; margin-bottom: 1rem; }
 .md-content code { background: rgba(105,218,189,0.1); color: #69dabd; padding: 0.1rem 0.35rem; font-size: 0.85em; }
 .md-content pre { background: #0e0e0e; padding: 1rem; overflow-x: auto; margin: 1rem 0; font-size: 0.8rem; border-left: 2px solid rgba(206,189,255,0.15); }
@@ -149,10 +149,14 @@ body {
 .md-content li { margin-bottom: 0.4rem; line-height: 1.6; }
 .md-content strong { color: #e2e2e2; }
 .md-content em { font-style: italic; }
+.md-content hr { border: 0; border-top: 1px solid rgba(255,255,255,0.06); margin: 1.75rem 0; }
+.md-content .md-step { display: grid; grid-template-columns: 1.75rem 1fr; gap: 0.75rem; color: #cbc3d7; line-height: 1.8; margin: 0.8rem 0; }
+.md-content .md-step > span { color: #69dabd; font-size: 0.7rem; font-weight: 700; padding-top: 0.3rem; }
 
 /* ─── Collapsible Sidebar ─── */
 aside {
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease, min-width 0.3s ease;
+    flex-shrink: 0;
 }
 aside.sidebar-collapsed {
     width: 4.5rem !important;
@@ -170,8 +174,35 @@ aside.sidebar-collapsed button {
     padding-left: 0.5rem !important;
     padding-right: 0.5rem !important;
     text-align: center !important;
+    font-size: 0 !important;
 }
 aside.sidebar-collapsed a {
     justify-content: center !important;
     padding-left: 0 !important;
+    font-size: 0 !important;
+}
+aside.sidebar-collapsed .material-symbols-outlined {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+@media (max-width: 767px) {
+    #sidebar.sidebar-mobile-open {
+        display: flex !important;
+        position: fixed !important;
+        top: 5rem;
+        left: 0;
+        z-index: 45;
+        width: 16rem !important;
+        height: calc(100vh - 5rem) !important;
+    }
+
+    body.sidebar-mobile-active::before {
+        content: "";
+        position: fixed;
+        inset: 5rem 0 0 0;
+        z-index: 44;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(2px);
+    }
 }

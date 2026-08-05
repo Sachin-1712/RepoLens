@@ -4,19 +4,18 @@ Populates the database with popular repositories featured in Code Wiki Managed A
 """
 
 import asyncio
+import argparse
 import os
 import sys
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app.database import async_session
 from app.models.repository import Repository
 from app.models.code_chunk import CodeChunk
-from app.services.embedding import EmbeddingService
 
 FEATURED_REPOSITORIES = [
     {"name": "charmbracelet/crush", "url": "https://github.com/charmbracelet/crush", "branch": "main", "files": 42},
@@ -44,9 +43,11 @@ FEATURED_REPOSITORIES = [
     {"name": "langflow-ai/openrag", "url": "https://github.com/langflow-ai/openrag", "branch": "main", "files": 105},
 ]
 
-async def seed_repositories():
+async def seed_repository_catalog(force_reindex: bool = False) -> list[int]:
+    """Create truthful catalog records and remove legacy fabricated chunks."""
+    index_ids: list[int] = []
     async with async_session() as session:
-        print("[INFO] Seeding featured repositories into RepoLens Managed Archives...")
+        print("[INFO] Syncing the RepoLens featured repository catalog...")
         for item in FEATURED_REPOSITORIES:
             res = await session.execute(
                 select(Repository).where(Repository.repo_url == item["url"])
@@ -57,36 +58,106 @@ async def seed_repositories():
                     name=item["name"],
                     repo_url=item["url"],
                     branch=item["branch"],
-                    status="ready",
-                    total_files=item["files"],
+                    status="pending",
+                    total_files=0,
                 )
                 session.add(repo)
                 await session.flush()
-                
-                # Add initial Overview CodeChunk for immediate Q&A
-                sample_text = f"# {item['name']}\nArchitectural Overview for {item['name']}.\nIndexed for RepoLens Code Wiki search."
-                emb = EmbeddingService.generate_embedding(sample_text)
-                
-                chunk = CodeChunk(
-                    repository_id=repo.id,
-                    file_path="README.md",
-                    chunk_text=sample_text,
-                    chunk_type="markdown",
-                    line_start=1,
-                    line_end=15,
-                    language="markdown",
-                    embedding=emb
-                )
-                session.add(chunk)
-                print(f"  + Added repository: {item['name']}")
+                index_ids.append(repo.id)
+                print(f"  + Added catalog entry: {item['name']} [pending]")
             else:
-                existing.status = "ready"
-                if not existing.total_files:
-                    existing.total_files = item["files"]
-                print(f"  [OK] Updated repository: {item['name']}")
+                chunk_count = (
+                    await session.execute(
+                        select(func.count())
+                        .select_from(CodeChunk)
+                        .where(CodeChunk.repository_id == existing.id)
+                    )
+                ).scalar() or 0
+                legacy_placeholder = (
+                    await session.execute(
+                        select(CodeChunk.id).where(
+                            CodeChunk.repository_id == existing.id,
+                            CodeChunk.chunk_text.like(
+                                "%Indexed for RepoLens Code Wiki search.%"
+                            ),
+                        )
+                    )
+                ).scalar_one_or_none()
+
+                if legacy_placeholder is not None and chunk_count <= 1:
+                    await session.execute(
+                        delete(CodeChunk).where(
+                            CodeChunk.repository_id == existing.id
+                        )
+                    )
+                    chunk_count = 0
+
+                if force_reindex or chunk_count == 0:
+                    existing.status = "pending"
+                    existing.total_files = 0
+                    existing.total_lines = 0
+                    index_ids.append(existing.id)
+
+                print(
+                    f"  [OK] {item['name']}: "
+                    f"{'queued for real indexing' if existing.id in index_ids else 'real index retained'}"
+                )
         
         await session.commit()
-        print("[DONE] Seeding completed successfully!")
+        print("[DONE] Catalog sync completed.")
+    return index_ids
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Sync RepoLens featured repositories and optionally index their real source."
+    )
+    parser.add_argument(
+        "--index",
+        action="store_true",
+        help="Clone, chunk, and embed repositories that do not yet have a real index.",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-index repositories even when a real index already exists.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Index at most N catalog repositories during this run.",
+    )
+    return parser.parse_args()
 
 if __name__ == "__main__":
-    asyncio.run(seed_repositories())
+    args = parse_args()
+    repository_ids = asyncio.run(seed_repository_catalog(force_reindex=args.force))
+    if args.index:
+        from app.tasks.analysis import analyze_repository_task
+
+        selected_ids = repository_ids[: args.limit] if args.limit else repository_ids
+        failures: list[tuple[int, str]] = []
+        for position, repository_id in enumerate(selected_ids, 1):
+            print(
+                f"[INDEX {position}/{len(selected_ids)}] "
+                f"Analyzing repository #{repository_id}..."
+            )
+            try:
+                analyze_repository_task.run(repository_id)
+            except Exception as exc:
+                failures.append((repository_id, str(exc)))
+                print(f"[FAILED] Repository #{repository_id}: {exc}")
+
+        completed = len(selected_ids) - len(failures)
+        print(
+            f"[DONE] Indexed {completed}/{len(selected_ids)} repositories "
+            f"({len(failures)} failed)."
+        )
+        if failures:
+            print("[FAILED IDS] " + ", ".join(str(repo_id) for repo_id, _ in failures))
+    elif repository_ids:
+        print(
+            f"[NEXT] {len(repository_ids)} repositories need real indexing. "
+            "Run this script again with --index."
+        )

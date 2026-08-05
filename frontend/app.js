@@ -6,13 +6,22 @@ const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000/a
 /* ───────── API helpers ───────── */
 
 async function apiFetch(path, opts = {}) {
+    const { headers: optionHeaders = {}, ...requestOptions } = opts;
     const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...opts.headers },
-        ...opts,
+        ...requestOptions,
+        headers: { "Content-Type": "application/json", ...optionHeaders },
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-        const msg = data?.detail?.error || data?.detail || res.statusText;
+        const detail = data?.detail ?? data?.error ?? data;
+        let msg = res.statusText || `Request failed (${res.status})`;
+        if (typeof detail === "string") {
+            msg = detail;
+        } else if (Array.isArray(detail)) {
+            msg = detail.map(item => item?.msg || String(item)).join("; ");
+        } else if (detail && typeof detail === "object") {
+            msg = detail.error || detail.message || msg;
+        }
         throw new Error(msg);
     }
     return data;
@@ -48,11 +57,29 @@ async function deleteRepo(id) {
     return apiFetch(`/repositories/${id}`, { method: "DELETE" });
 }
 
+async function reanalyzeRepo(id) {
+    return apiFetch(`/repositories/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ action: "reanalyze" }),
+    });
+}
+
 async function askQuestion(repoId, question) {
     return apiFetch(`/repositories/${repoId}/questions`, {
         method: "POST",
         body: JSON.stringify({ question }),
     });
+}
+
+async function askAgentQuestion(repoId, question) {
+    return apiFetch(`/repositories/${repoId}/agent/questions`, {
+        method: "POST",
+        body: JSON.stringify({ question }),
+    });
+}
+
+async function fetchCapabilities() {
+    return apiFetch("/capabilities");
 }
 
 async function fetchQuestion(id) {
@@ -67,16 +94,22 @@ async function fetchQuestionHistory(repoId, limit = 20, offset = 0) {
 
 function renderMarkdown(text) {
     if (!text) return "<p>No content.</p>";
-    let html = text
+    // Escape model output first. Markdown formatting is then applied only to
+    // the safe text, so repository content cannot inject HTML into the UI.
+    let html = escapeHtml(text)
         // Code blocks
         .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) =>
-            `<pre><code class="language-${lang}">${escapeHtml(code.trim())}</code></pre>`)
+            `<pre><code class="language-${lang}">${code.trim()}</code></pre>`)
         // Inline code
         .replace(/`([^`]+)`/g, "<code>$1</code>")
         // Headers
+        .replace(/^#### (.+)$/gm, "<h4>$1</h4>")
         .replace(/^### (.+)$/gm, "<h3>$1</h3>")
         .replace(/^## (.+)$/gm, "<h2>$1</h2>")
         .replace(/^# (.+)$/gm, "<h1>$1</h1>")
+        // Separators and numbered steps
+        .replace(/^---$/gm, "<hr>")
+        .replace(/^(\d+)\.\s+(.+)$/gm, '<div class="md-step"><span>$1</span><div>$2</div></div>')
         // Bold
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         // Italic
@@ -87,7 +120,7 @@ function renderMarkdown(text) {
         .split("\n\n").map(block => {
             block = block.trim();
             if (!block) return "";
-            if (block.startsWith("<h") || block.startsWith("<pre") || block.startsWith("<li")) return block;
+            if (block.startsWith("<h") || block.startsWith("<pre") || block.startsWith("<li") || block.startsWith("<hr") || block.startsWith("<div class=\"md-step")) return block;
             return `<p>${block}</p>`;
         }).join("\n");
     
@@ -136,18 +169,69 @@ function initSidebarToggle() {
     const sidebar = document.querySelector("aside");
     if (!sidebar) return;
 
-    // Check saved state
-    const isCollapsed = localStorage.getItem("repolens_sidebar_collapsed") === "true";
-    if (isCollapsed) {
-        sidebar.classList.add("sidebar-collapsed");
+    const icon = toggleBtn?.querySelector(".material-symbols-outlined");
+    const desktopQuery = window.matchMedia("(min-width: 768px)");
+
+    function applyDesktopState(collapsed) {
+        sidebar.classList.toggle("sidebar-collapsed", collapsed);
+        toggleBtn?.setAttribute("aria-expanded", String(!collapsed));
+        toggleBtn?.setAttribute(
+            "aria-label",
+            collapsed ? "Expand sidebar" : "Collapse sidebar"
+        );
+        if (icon) icon.textContent = collapsed ? "menu_open" : "menu";
     }
+
+    function closeMobileSidebar() {
+        sidebar.classList.remove("sidebar-mobile-open");
+        document.body.classList.remove("sidebar-mobile-active");
+        toggleBtn?.setAttribute("aria-expanded", "false");
+    }
+
+    applyDesktopState(
+        desktopQuery.matches
+            && localStorage.getItem("repolens_sidebar_collapsed") === "true"
+    );
 
     if (toggleBtn) {
         toggleBtn.addEventListener("click", () => {
-            const collapsed = sidebar.classList.toggle("sidebar-collapsed");
-            localStorage.setItem("repolens_sidebar_collapsed", collapsed);
+            if (!desktopQuery.matches) {
+                const isOpen = sidebar.classList.toggle("sidebar-mobile-open");
+                document.body.classList.toggle("sidebar-mobile-active", isOpen);
+                toggleBtn.setAttribute("aria-expanded", String(isOpen));
+                return;
+            }
+
+            const collapsed = !sidebar.classList.contains("sidebar-collapsed");
+            applyDesktopState(collapsed);
+            localStorage.setItem("repolens_sidebar_collapsed", String(collapsed));
         });
     }
+
+    sidebar.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => {
+            if (!desktopQuery.matches) closeMobileSidebar();
+        });
+    });
+
+    desktopQuery.addEventListener("change", event => {
+        closeMobileSidebar();
+        applyDesktopState(
+            event.matches
+                && localStorage.getItem("repolens_sidebar_collapsed") === "true"
+        );
+    });
+}
+
+function initSidebarNav() {
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll("[data-nav]").forEach(link => {
+        if (link.dataset.nav === currentPage) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
 }
 
 document.addEventListener("DOMContentLoaded", () => {

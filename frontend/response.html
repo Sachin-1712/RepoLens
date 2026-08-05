@@ -30,7 +30,7 @@
             },
         }
     </script>
-    <link rel="stylesheet" href="style.css"/>
+    <link rel="stylesheet" href="style.css?v=20260805"/>
 </head>
 <body class="font-body selection:bg-primary/30 selection:text-primary">
 
@@ -47,14 +47,14 @@
         <a class="font-['Inter'] tracking-[0.2em] uppercase text-xs text-[#cebdff] border-b border-[#cebdff] pb-1" href="index.html">Explore</a>
     </nav>
     <div class="flex items-center gap-6">
-        <span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">settings</span>
-        <span class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">account_circle</span>
+        <a href="/docs" target="_blank" aria-label="API documentation" class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">menu_book</a>
+        <a href="https://github.com/Sachin-1712/RepoLens" target="_blank" rel="noopener" aria-label="RepoLens source on GitHub" class="material-symbols-outlined text-[#cbc3d7] hover:text-primary cursor-pointer transition-all duration-300">code</a>
     </div>
 </header>
 
 <div class="flex pt-20 h-screen overflow-hidden">
     <!-- Sidebar -->
-    <aside class="hidden md:flex flex-col py-8 px-4 h-screen w-64 border-r border-white/5 bg-[#0e0e0e] editorial-shadow">
+    <aside id="sidebar" class="hidden md:flex flex-col py-8 px-4 h-screen w-64 border-r border-white/5 bg-[#0e0e0e] editorial-shadow">
         <div class="space-y-6 flex-1">
             <a data-nav="index.html" class="flex items-center text-[#cebdff] font-bold border-l-2 border-[#cebdff] pl-4 cursor-pointer" href="index.html">
                 <span class="material-symbols-outlined mr-3">explore</span>
@@ -64,9 +64,9 @@
                 <span class="material-symbols-outlined mr-3">database</span>
                 <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Active Index</span>
             </a>
-            <a class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer" href="#">
-                <span class="material-symbols-outlined mr-3">tune</span>
-                <span class="font-['Inter'] tracking-widest uppercase text-[10px]">Settings</span>
+            <a class="flex items-center text-[#cbc3d7] pl-4 opacity-60 hover:opacity-100 hover:bg-[#2a2a2a] py-2 transition-all duration-300 cursor-pointer" href="/api/v1/health" target="_blank">
+                <span class="material-symbols-outlined mr-3">monitor_heart</span>
+                <span class="font-['Inter'] tracking-widest uppercase text-[10px]">System Status</span>
             </a>
         </div>
         <button onclick="window.location.href='repos.html'" class="mb-8 mx-2 py-3 bg-gradient-to-br from-[#cebdff] to-[#9c79ff] text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/10 cursor-pointer">
@@ -166,11 +166,12 @@
     <div class="absolute bottom-1/4 -left-20 w-96 h-96 bg-secondary/5 rounded-full blur-[120px]"></div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20260805"></script>
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(window.location.search);
     const questionId = params.get("id");
+    const currentMode = params.get("mode") === "adk" ? "adk" : "rag";
 
     const thread = document.getElementById("conversation-thread");
     const loadingEl = document.getElementById("response-loading");
@@ -238,7 +239,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Scroll to the new turn
         requestAnimationFrame(() => {
-            turnEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (isFollowUp) {
+                thread.scrollTo({ top: turnEl.offsetTop, behavior: "smooth" });
+            } else {
+                thread.scrollTop = 0;
+            }
         });
     }
 
@@ -248,10 +253,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         evidencePanel.classList.remove("hidden");
         evidencePanel.classList.add("flex");
-        document.getElementById("evidence-count").textContent = `${sources.length} sources`;
+        const visibleSources = sources.slice(0, 12);
+        document.getElementById("evidence-count").textContent = sources.length > visibleSources.length
+            ? `${visibleSources.length} of ${sources.length} sources`
+            : `${sources.length} sources`;
 
         const listEl = document.getElementById("evidence-list");
-        listEl.innerHTML = sources.map((src, i) => `
+        listEl.innerHTML = visibleSources.map((src, i) => `
             <div class="bg-surface-container-low p-6 border-l ${i % 2 === 0 ? 'border-primary/20' : 'border-secondary/20'} relative group hover:bg-surface-container-high transition-all duration-500 animate-fade-in" style="animation-delay: ${i * 100}ms">
                 <span class="absolute top-4 right-4 text-[9px] tracking-widest ${i % 2 === 0 ? 'text-primary/40 group-hover:text-primary' : 'text-secondary/40 group-hover:text-secondary'} transition-colors">EVIDENCE_${String(i + 1).padStart(2, "0")}</span>
 
@@ -262,7 +270,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 <div class="flex items-center gap-4 mb-4 text-[9px] tracking-widest text-on-surface-variant/40 uppercase">
                     <span>Lines ${src.line_start}–${src.line_end}</span>
-                    <span>Relevance: ${(src.relevance_score * 100).toFixed(0)}%</span>
+                     <span>${src.snippet ? `Relevance: ${((src.relevance_score ?? 1) * 100).toFixed(0)}%` : 'Agent cited'}</span>
                 </div>
 
                 ${src.snippet ? `
@@ -303,7 +311,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         loadingTurn.scrollIntoView({ behavior: "smooth", block: "start" });
 
         try {
-            const result = await askQuestion(currentRepoId, text);
+            const result = currentMode === "adk"
+                ? await askAgentQuestion(currentRepoId, text)
+                : await askQuestion(currentRepoId, text);
             // Remove loading indicator
             thread.removeChild(loadingTurn);
 
