@@ -123,7 +123,11 @@ async def ask_agent_question(
     # Classic RAG. Model access differs between Gemini API keys, so a public
     # deployment must not advertise ADK as available and then fail solely
     # because the preferred model is unavailable to that key.
-    model_candidates = [settings.GEMINI_MODEL, settings.ADK_FALLBACK_MODEL]
+    model_candidates = [
+        settings.GEMINI_MODEL,
+        "gemini-3.5-flash",
+        settings.ADK_FALLBACK_MODEL,
+    ]
     agent_output = None
     runtime_available = False
     for model_name in dict.fromkeys(model_candidates):
