@@ -5,6 +5,7 @@ All values are loaded from environment variables (or .env file).
 
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,6 +38,17 @@ class Settings(BaseSettings):
             v = v.replace("postgres://", "postgresql+asyncpg://", 1)
         elif v.startswith("postgresql://") and "+asyncpg" not in v:
             v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        # Neon exposes libpq-style parameters in its standard connection URI.
+        # asyncpg calls the TLS parameter `ssl` and does not accept either
+        # `sslmode` or `channel_binding` as keyword arguments.
+        parsed = urlsplit(v)
+        normalized_query: list[tuple[str, str]] = []
+        for key, value in parse_qsl(parsed.query, keep_blank_values=True):
+            if key == "channel_binding":
+                continue
+            normalized_query.append(("ssl" if key == "sslmode" else key, value))
+        v = urlunsplit(parsed._replace(query=urlencode(normalized_query)))
 
         # Ensure Supabase connections use SSL
         if ("supabase.com" in v or "supabase.co" in v) and "ssl=" not in v:
