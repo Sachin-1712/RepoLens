@@ -16,12 +16,14 @@ Create a Neon project in a region close to Render's Singapore region, then run:
 CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
-Keep both application connection strings:
+Keep the async application connection string:
 
 ```text
 DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@HOST/DATABASE?ssl=require
-DATABASE_URL_SYNC=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 ```
+
+RepoLens derives the synchronous psycopg2/Alembic URL automatically. An explicit
+`DATABASE_URL_SYNC` remains supported for deployments that use a separate host.
 
 Use the direct connection string for the one-time restore. The application can use a pooled hostname if Neon supplies one.
 
@@ -56,7 +58,6 @@ Push the deployment branch to GitHub, create a Render Blueprint from the reposit
 
 - `GEMINI_API_KEY`
 - `DATABASE_URL`
-- `DATABASE_URL_SYNC`
 
 The blueprint already sets:
 

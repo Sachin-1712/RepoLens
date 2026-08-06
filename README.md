@@ -74,7 +74,7 @@ Indexing all featured repositories is CPU-, network-, and storage-intensive. Use
 | `DEMO_READ_ONLY` | `false` | Disable repository add, re-index, and delete operations |
 | `USE_VERTEX_AI` | `false` | Use Vertex AI instead of an API key |
 | `DATABASE_URL` | local Compose database | Async PostgreSQL connection |
-| `DATABASE_URL_SYNC` | local Compose database | Sync PostgreSQL connection for workers/migrations |
+| `DATABASE_URL_SYNC` | derived from `DATABASE_URL` in production | Optional sync PostgreSQL connection for workers/migrations |
 | `USE_CELERY` | `false` | Use Redis/Celery instead of in-process background indexing |
 
 Classic RAG remains usable without a cloud model: it returns a clearly labeled extractive answer from retrieved source evidence.
@@ -113,7 +113,7 @@ The browser flow should be verified from repository selection through answer gen
 `render.yaml` defines the Docker web service. A production deployment also needs:
 
 1. A persistent PostgreSQL database with the `vector` extension.
-2. `DATABASE_URL` and `DATABASE_URL_SYNC` configured for that database.
+2. `DATABASE_URL` configured for that database (`DATABASE_URL_SYNC` is optional and derived automatically).
 3. A Gemini API key or Vertex AI configuration.
 4. The local indexed data migrated to production, or the featured catalog indexed after deployment.
 
