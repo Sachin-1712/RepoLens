@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     EMBEDDING_DIMENSION: int = 384  # dimension for all-MiniLM-L6-v2
     LLM_MODEL: str = "gemini-3.6-flash"  # Classic RAG generation model
     GEMINI_MODEL: str = "gemini-3.6-flash"  # ADK agent model
+    ADK_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
     LLM_REQUEST_TIMEOUT_SECONDS: float = 12.0
     ADK_ENABLED: bool = False
     DEMO_READ_ONLY: bool = False

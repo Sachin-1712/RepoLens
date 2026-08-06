@@ -69,6 +69,7 @@ Indexing all featured repositories is CPU-, network-, and storage-intensive. Use
 | `GEMINI_API_KEY` | empty | Google AI Studio Gemini API key |
 | `LLM_MODEL` | `gemini-3.6-flash` | Classic RAG generation model |
 | `GEMINI_MODEL` | `gemini-3.6-flash` | ADK agent model |
+| `ADK_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | ADK fallback when the preferred model is unavailable |
 | `LLM_REQUEST_TIMEOUT_SECONDS` | `12` | Per-model timeout before failover |
 | `ADK_ENABLED` | `true` | Exposes the experimental agent mode |
 | `DEMO_READ_ONLY` | `false` | Disable repository add, re-index, and delete operations |
