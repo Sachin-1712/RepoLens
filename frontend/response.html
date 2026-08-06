@@ -69,7 +69,7 @@
                 <span class="font-['Inter'] tracking-widest uppercase text-[10px]">System Status</span>
             </a>
         </div>
-        <button onclick="window.location.href='repos.html'" class="mb-8 mx-2 py-3 bg-gradient-to-br from-[#cebdff] to-[#9c79ff] text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/10 cursor-pointer">
+        <button id="sidebar-index-repo" onclick="window.location.href='repos.html'" class="mb-8 mx-2 py-3 bg-gradient-to-br from-[#cebdff] to-[#9c79ff] text-on-primary-container font-['Inter'] tracking-widest uppercase text-[10px] font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/10 cursor-pointer">
             Index New Repo
         </button>
         <div class="border-t border-white/5 pt-6 space-y-4">
@@ -169,6 +169,15 @@
 <script src="app.js?v=20260805"></script>
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        const capabilities = await fetchCapabilities();
+        if (capabilities?.deployment?.read_only) {
+            document.getElementById("sidebar-index-repo")?.classList.add("hidden");
+        }
+    } catch (_) {
+        // The response itself can still load if capability discovery is unavailable.
+    }
+
     const params = new URLSearchParams(window.location.search);
     const questionId = params.get("id");
     const currentMode = params.get("mode") === "adk" ? "adk" : "rag";
