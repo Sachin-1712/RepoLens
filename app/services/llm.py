@@ -51,15 +51,7 @@ class GeminiLLMProvider(LLMProvider):
         if self.client is None:
             return self._generate_extractive_fallback(prompt)
 
-        candidate_models = [
-            self.model_name,
-            "gemini-3.5-flash-lite",
-        ]
-        # Deduplicate while preserving order
-        unique_models = []
-        for m in candidate_models:
-            if m and m not in unique_models:
-                unique_models.append(m)
+        unique_models = self._candidate_models()
 
         for model in unique_models:
             try:
@@ -86,21 +78,25 @@ class GeminiLLMProvider(LLMProvider):
             except Exception as exc:
                 logger.warning("LLM generation failed with model %s: %s", model, exc)
                 error_text = str(exc).upper()
-                if any(
-                    marker in error_text
-                    for marker in (
-                        "RESOURCE_EXHAUSTED",
-                        "PERMISSION_DENIED",
-                        "UNAUTHENTICATED",
-                        "API_KEY_INVALID",
-                    )
-                ):
+                # Authentication failures apply to every model. Availability,
+                # permission, and quota failures can be model-specific, so keep
+                # walking the quality-first fallback ladder for those cases.
+                if any(marker in error_text for marker in ("UNAUTHENTICATED", "API_KEY_INVALID")):
                     break
 
         # Smart Extractive Synthesis Fallback when cloud LLM API quota/key is limited
         self.model_used = "extractive-fallback"
         logger.info("Falling back to RAG context extraction engine.")
         return self._generate_extractive_fallback(prompt)
+
+    def _candidate_models(self) -> list[str]:
+        """Return strongest-to-cheapest Gemini candidates without duplicates."""
+        candidates = [
+            self.model_name,
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+        ]
+        return list(dict.fromkeys(model for model in candidates if model))
 
     def _generate_extractive_fallback(self, prompt: str) -> str:
         """Construct a clean, formatted synthesis directly from retrieved context."""

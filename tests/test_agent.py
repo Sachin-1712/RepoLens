@@ -96,7 +96,7 @@ def test_agent_question_success(mock_run, client):
 
 @patch("app.api.agent.RepoLensAgentRunner.run")
 def test_agent_question_retries_with_fallback_model(mock_run, client):
-    """ADK should retry with the fallback model when primary access fails."""
+    """ADK should walk the quality-first fallback ladder until one succeeds."""
     mock_run.side_effect = [
         {
             "answer": "Primary model failed.",
@@ -104,6 +104,14 @@ def test_agent_question_retries_with_fallback_model(mock_run, client):
             "tool_calls": [],
             "model": "gemini-3.6-flash",
             "latency_ms": 50,
+            "error": "agent_execution_failed",
+        },
+        {
+            "answer": "Quality fallback model failed.",
+            "citations": [],
+            "tool_calls": [],
+            "model": "gemini-3.5-flash",
+            "latency_ms": 75,
             "error": "agent_execution_failed",
         },
         {
@@ -142,7 +150,21 @@ def test_agent_question_retries_with_fallback_model(mock_run, client):
 
     assert response.status_code == 200
     assert response.json()["model"] == "gemini-3.5-flash-lite"
-    assert mock_run.call_count == 2
+    assert mock_run.call_count == 3
+
+
+def test_classic_rag_uses_quality_first_model_ladder():
+    """Classic RAG should prefer full Flash before falling back to Flash-Lite."""
+    from app.services.llm import GeminiLLMProvider
+
+    provider = GeminiLLMProvider.__new__(GeminiLLMProvider)
+    provider.model_name = "gemini-3.6-flash"
+
+    assert provider._candidate_models() == [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+    ]
 
 
 
