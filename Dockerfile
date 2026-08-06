@@ -28,6 +28,8 @@ RUN useradd -m appuser \
     && chown -R appuser:appuser /app /tmp/codequery_repos
 
 # ── Copy application code ───────────────────────────────
+ARG REPOLENS_RELEASE=20260806_1
+LABEL org.opencontainers.image.revision=$REPOLENS_RELEASE
 COPY --chown=appuser:appuser . .
 
 USER appuser
