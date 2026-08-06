@@ -45,6 +45,14 @@ class Settings(BaseSettings):
 
         return v
 
+    @staticmethod
+    def _sync_url_from_async(async_url: str) -> str:
+        """Build the psycopg2/Alembic URL from the primary async URL."""
+        sync_url = async_url.replace("postgresql+asyncpg://", "postgresql://", 1)
+        sync_url = sync_url.replace("postgres://", "postgresql://", 1)
+        sync_url = sync_url.replace("ssl=require", "sslmode=require")
+        return sync_url
+
     # ── Redis / Celery ───────────────────────────────────
     REDIS_URL: str = "redis://redis:6379/0"
     USE_CELERY: bool = False
@@ -67,6 +75,17 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
         """Enforce production Vertex AI requirement and model settings."""
+        # Render only needs one database secret. If the optional sync URL was not
+        # supplied, Pydantic still has the local Compose default (host `db`).
+        # Derive the migration/worker URL from the primary production URL so an
+        # absent duplicate secret cannot silently target the Docker-only host.
+        if (
+            "@db:" in self.DATABASE_URL_SYNC
+            and self.DATABASE_URL
+            and "@db:" not in self.DATABASE_URL
+        ):
+            self.DATABASE_URL_SYNC = self._sync_url_from_async(self.DATABASE_URL)
+
         if not self.GEMINI_MODEL:
             raise ValueError("GEMINI_MODEL setting cannot be empty.")
 
