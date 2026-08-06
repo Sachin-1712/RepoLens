@@ -51,19 +51,22 @@ class Repository(Base):
         "CodeChunk",
         back_populates="repository",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        lazy="raise",
+        passive_deletes=True,
     )
     questions = relationship(
         "Question",
         back_populates="repository",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        lazy="raise",
+        passive_deletes=True,
     )
     analysis_jobs = relationship(
         "AnalysisJob",
         back_populates="repository",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        lazy="raise",
+        passive_deletes=True,
     )
 
     def __repr__(self) -> str:
