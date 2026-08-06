@@ -19,6 +19,7 @@ from app.models.question import Question
 from app.agents.tools import RepoLensToolSet
 from app.agents.repolens_agent import RepoLensAgent
 from app.agents.runner import RepoLensAgentRunner
+from app.services.qa_engine import QAEngine
 
 router = APIRouter(tags=["ADK Agent"])
 logger = logging.getLogger(__name__)
@@ -157,20 +158,48 @@ async def ask_agent_question(
             },
         )
 
-    # 4. Validate the final investigation result
+    # 4. Validate the final investigation result. Public demo traffic can
+    # exhaust or temporarily lose access to every free-tier ADK model. Keep the
+    # endpoint useful and honest by falling back to the same cited Classic RAG
+    # pipeline, with an explicit model label and tool-call record.
     assert agent_output is not None
     if agent_output.get("error"):
-        raise HTTPException(
-            status_code=(
-                status.HTTP_504_GATEWAY_TIMEOUT
-                if agent_output["error"] == "timeout"
-                else status.HTTP_503_SERVICE_UNAVAILABLE
-            ),
-            detail={
-                "error": "ADK Agent could not complete the investigation",
-                "reason": agent_output["error"],
-            },
+        logger.warning(
+            "All ADK models failed [reason=%s, trace_id=%s]; using Classic RAG fallback",
+            agent_output["error"],
+            trace_id,
         )
+        rag_result = await QAEngine(db).answer(repo_id, payload.question)
+        if not rag_result.get("answer"):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "error": "ADK Agent and Classic RAG fallback were unavailable",
+                    "reason": agent_output["error"],
+                },
+            )
+
+        prior_tool_calls = agent_output.get("tool_calls", [])
+        agent_output = {
+            "answer": rag_result["answer"],
+            "citations": [
+                {
+                    "file_path": source["file"],
+                    "start_line": source["line_start"],
+                    "end_line": source["line_end"],
+                }
+                for source in rag_result.get("sources", [])
+            ],
+            "tool_calls": [
+                *prior_tool_calls,
+                {"tool": "classic_rag_fallback", "status": "success"},
+            ],
+            "model": f"classic-rag-fallback/{rag_result['model_used']}",
+            "latency_ms": (
+                agent_output.get("latency_ms", 0)
+                + rag_result.get("processing_time_ms", 0)
+            ),
+        }
 
     citations = [Citation(**c) for c in agent_output["citations"]]
     tool_calls = [ToolCallRecord(**t) for t in agent_output["tool_calls"]]

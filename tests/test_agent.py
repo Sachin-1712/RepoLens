@@ -167,6 +167,71 @@ def test_classic_rag_uses_quality_first_model_ladder():
     ]
 
 
+@patch("app.api.agent.RepoLensAgentRunner.run")
+def test_agent_uses_transparent_classic_fallback_when_all_models_fail(mock_run, client):
+    """ADK quota/runtime failures should not break the public demo flow."""
+    mock_run.side_effect = [
+        {
+            "answer": "Agent model unavailable.",
+            "citations": [],
+            "tool_calls": [],
+            "model": model,
+            "latency_ms": 25,
+            "error": "agent_execution_failed",
+        }
+        for model in (
+            "gemini-3.6-flash",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+        )
+    ]
+    rag_result = {
+        "answer": "The workflow is defined in program.md.",
+        "confidence_score": 0.91,
+        "sources": [
+            {
+                "file": "program.md",
+                "line_start": 71,
+                "line_end": 115,
+                "relevance_score": 0.91,
+            }
+        ],
+        "model_used": "extractive-fallback",
+        "processing_time_ms": 120,
+    }
+
+    with patch("app.api.agent.settings.ADK_ENABLED", True), \
+         patch("app.api.agent.RepoLensAgent._build_adk_agent", return_value=MagicMock()), \
+         patch("app.api.agent.QAEngine.answer", new=AsyncMock(return_value=rag_result)), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_db_exec, \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.add"), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.commit"), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.refresh") as mock_db_refresh:
+
+        async def fake_refresh(obj):
+            obj.id = 3
+
+        mock_db_refresh.side_effect = fake_refresh
+        mock_repo = MagicMock(id=19, status="ready")
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_repo
+        mock_db_exec.return_value = mock_result
+
+        response = client.post(
+            "/api/v1/repositories/19/agent/questions",
+            json={"question": "Where is the workflow defined?"},
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model"] == "classic-rag-fallback/extractive-fallback"
+    assert body["citations"][0]["file_path"] == "program.md"
+    assert body["tool_calls"][-1] == {
+        "tool": "classic_rag_fallback",
+        "status": "success",
+    }
+
+
 
 def test_agent_question_unready_repo(client):
     """Unready repo (status='analyzing') should return 400."""
