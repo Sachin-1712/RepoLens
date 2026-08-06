@@ -94,6 +94,57 @@ def test_agent_question_success(mock_run, client):
         assert data["tool_calls"][0]["tool"] == "retrieve_relevant_chunks"
 
 
+@patch("app.api.agent.RepoLensAgentRunner.run")
+def test_agent_question_retries_with_fallback_model(mock_run, client):
+    """ADK should retry with the fallback model when primary access fails."""
+    mock_run.side_effect = [
+        {
+            "answer": "Primary model failed.",
+            "citations": [],
+            "tool_calls": [],
+            "model": "gemini-3.6-flash",
+            "latency_ms": 50,
+            "error": "agent_execution_failed",
+        },
+        {
+            "answer": "Grounded fallback answer.",
+            "citations": [
+                {"file_path": "program.md", "start_line": 1, "end_line": 20}
+            ],
+            "tool_calls": [
+                {"tool": "retrieve_relevant_chunks", "status": "success"}
+            ],
+            "model": "gemini-3.5-flash-lite",
+            "latency_ms": 400,
+        },
+    ]
+
+    with patch("app.api.agent.settings.ADK_ENABLED", True), \
+         patch("app.api.agent.RepoLensAgent._build_adk_agent", return_value=MagicMock()), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.execute") as mock_db_exec, \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.add"), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.commit"), \
+         patch("sqlalchemy.ext.asyncio.AsyncSession.refresh") as mock_db_refresh:
+
+        async def fake_refresh(obj):
+            obj.id = 2
+
+        mock_db_refresh.side_effect = fake_refresh
+        mock_repo = MagicMock(id=19, status="ready")
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_repo
+        mock_db_exec.return_value = mock_result
+
+        response = client.post(
+            "/api/v1/repositories/19/agent/questions",
+            json={"question": "What defines the experiment workflow?"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["model"] == "gemini-3.5-flash-lite"
+    assert mock_run.call_count == 2
+
+
 
 def test_agent_question_unready_repo(client):
     """Unready repo (status='analyzing') should return 400."""

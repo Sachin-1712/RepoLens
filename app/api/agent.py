@@ -119,9 +119,32 @@ async def ask_agent_question(
         trace_id=trace_id,
     )
 
-    # 3. Create ADK Agent and Runner
-    agent = RepoLensAgent(tools=tool_set.get_tools())
-    if agent.agent_instance is None:
+    # 3. Execute the investigation with the same provider fallback policy as
+    # Classic RAG. Model access differs between Gemini API keys, so a public
+    # deployment must not advertise ADK as available and then fail solely
+    # because the preferred model is unavailable to that key.
+    model_candidates = [settings.GEMINI_MODEL, settings.ADK_FALLBACK_MODEL]
+    agent_output = None
+    runtime_available = False
+    for model_name in dict.fromkeys(model_candidates):
+        if not model_name:
+            continue
+        agent = RepoLensAgent(tools=tool_set.get_tools(), model_name=model_name)
+        if agent.agent_instance is None:
+            continue
+        runtime_available = True
+        runner = RepoLensAgentRunner(agent=agent, tool_set=tool_set)
+        agent_output = await runner.run(question=payload.question)
+        if not agent_output.get("error"):
+            break
+        logger.warning(
+            "ADK model failed [model=%s, reason=%s, trace_id=%s]; trying fallback",
+            model_name,
+            agent_output["error"],
+            trace_id,
+        )
+
+    if not runtime_available:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
@@ -129,10 +152,9 @@ async def ask_agent_question(
                 "message": "Install the pinned optional ADK dependencies before enabling this mode.",
             },
         )
-    runner = RepoLensAgentRunner(agent=agent, tool_set=tool_set)
 
-    # 4. Execute investigation
-    agent_output = await runner.run(question=payload.question)
+    # 4. Validate the final investigation result
+    assert agent_output is not None
     if agent_output.get("error"):
         raise HTTPException(
             status_code=(
