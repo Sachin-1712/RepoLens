@@ -18,3 +18,6 @@ PLAN.md
 walkthrough.md
 DEPLOYMENT_READINESS.md
 deploy.ps1
+web/node_modules
+web/dist
+.cache
