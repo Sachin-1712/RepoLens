@@ -37,7 +37,7 @@ def offline(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "GCP_PROJECT", "")
     monkeypatch.delenv("REPOLENS_LOCAL_WORKSPACE_DIR", raising=False)
     monkeypatch.setenv("LOCAL_WORKSPACE_DIR", str(tmp_path / "workspace"))
-    monkeypatch.setenv("ENABLE_LOCAL_STORE", "")
+    monkeypatch.delenv("ENABLE_LOCAL_STORE", raising=False)
 
 
 def make_source(root):

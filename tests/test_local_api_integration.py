@@ -49,7 +49,7 @@ def local_app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("ENABLE_LOCAL_STORE", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_DIR", str(workspace_dir))
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    monkeypatch.setenv("USE_VERTEX_AI", "")
+    monkeypatch.delenv("USE_VERTEX_AI", raising=False)
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     monkeypatch.setattr(settings, "USE_VERTEX_AI", False)
     monkeypatch.setattr(settings, "GCP_PROJECT", "")

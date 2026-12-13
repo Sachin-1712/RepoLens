@@ -152,7 +152,7 @@ TYPES = Path(__file__).resolve().parents[1] / "web" / "src" / "types" / "api.ts"
 def offline(monkeypatch):
     """No test may reach a model, whatever the developer's .env configures."""
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    monkeypatch.setenv("USE_VERTEX_AI", "")
+    monkeypatch.delenv("USE_VERTEX_AI", raising=False)
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     monkeypatch.setattr(settings, "USE_VERTEX_AI", False)
     monkeypatch.setattr(settings, "GCP_PROJECT", "")
