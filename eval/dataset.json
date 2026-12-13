@@ -1,0 +1,981 @@
+{
+  "repositories": {
+    "requests": {
+      "repo_url": "https://github.com/psf/requests.git",
+      "tag": "v2.32.3",
+      "commit_sha": "0e322af87745eff34caffe4df68456ebc20d9068"
+    },
+    "flask": {
+      "repo_url": "https://github.com/pallets/flask.git",
+      "tag": "3.1.0",
+      "commit_sha": "ab8149664182b662453a563161aa89013c806dc9"
+    },
+    "click": {
+      "repo_url": "https://github.com/pallets/click.git",
+      "tag": "8.1.8",
+      "commit_sha": "934813e4d421071a1b3db3973c02fe2721359a6e"
+    }
+  },
+  "questions": [
+    {
+      "id": "req-01",
+      "repo": "requests",
+      "question": "How does a Session prepare and send a request with merged environment settings?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/sessions.py",
+          "line_start": 500,
+          "line_end": 591,
+          "symbol": "Session.request",
+          "expected_snippet_anchor": "def request("
+        }
+      ]
+    },
+    {
+      "id": "req-02",
+      "repo": "requests",
+      "question": "How does a session consume response content while following redirects?",
+      "category": "behavior",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/sessions.py",
+          "line_start": 159,
+          "line_end": 280,
+          "symbol": "SessionRedirectMixin.resolve_redirects",
+          "expected_snippet_anchor": "def resolve_redirects("
+        }
+      ]
+    },
+    {
+      "id": "req-03",
+      "repo": "requests",
+      "question": "When does a redirect strip the Authorization header after a hostname change?",
+      "category": "config",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/sessions.py",
+          "line_start": 127,
+          "line_end": 157,
+          "symbol": "SessionRedirectMixin.should_strip_auth",
+          "expected_snippet_anchor": "def should_strip_auth(self, old_url, new_url):"
+        }
+      ]
+    },
+    {
+      "id": "req-04",
+      "repo": "requests",
+      "question": "How does closing a session release its adapters?",
+      "category": "lifecycle",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/sessions.py",
+          "line_start": 794,
+          "line_end": 797,
+          "symbol": "Session.close",
+          "expected_snippet_anchor": "def close(self):"
+        }
+      ]
+    },
+    {
+      "id": "req-05",
+      "repo": "requests",
+      "question": "How does Session.mount prioritize longer URL prefixes?",
+      "category": "symbol",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/sessions.py",
+          "line_start": 799,
+          "line_end": 808,
+          "symbol": "Session.mount",
+          "expected_snippet_anchor": "def mount(self, prefix, adapter):"
+        }
+      ]
+    },
+    {
+      "id": "req-06",
+      "repo": "requests",
+      "question": "Where does a response raise HTTPError for unsuccessful status codes?",
+      "category": "error_handling",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/models.py",
+          "line_start": 997,
+          "line_end": 1024,
+          "symbol": "Response.raise_for_status",
+          "expected_snippet_anchor": "def raise_for_status(self):"
+        }
+      ]
+    },
+    {
+      "id": "req-07",
+      "repo": "requests",
+      "question": "How does a streaming response split chunks into lines and retain pending fragments?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/models.py",
+          "line_start": 857,
+          "line_end": 888,
+          "symbol": "Response.iter_lines",
+          "expected_snippet_anchor": "def iter_lines("
+        }
+      ]
+    },
+    {
+      "id": "req-08",
+      "repo": "requests",
+      "question": "Where are JSON decoding failures converted to RequestsJSONDecodeError?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/models.py",
+          "line_start": 947,
+          "line_end": 978,
+          "symbol": "Response.json",
+          "expected_snippet_anchor": "def json(self, **kwargs):"
+        }
+      ]
+    },
+    {
+      "id": "req-09",
+      "repo": "requests",
+      "question": "Where are missing schemes and invalid URL hosts rejected during request preparation?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/models.py",
+          "line_start": 409,
+          "line_end": 481,
+          "symbol": "PreparedRequest.prepare_url",
+          "expected_snippet_anchor": "def prepare_url(self, url, params):"
+        }
+      ]
+    },
+    {
+      "id": "req-10",
+      "repo": "requests",
+      "question": "How are streamed request bodies assigned Content-Length or chunked transfer encoding?",
+      "category": "behavior",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/models.py",
+          "line_start": 494,
+          "line_end": 570,
+          "symbol": "PreparedRequest.prepare_body",
+          "expected_snippet_anchor": "def prepare_body(self, data, files, json=None):"
+        }
+      ]
+    },
+    {
+      "id": "req-11",
+      "repo": "requests",
+      "question": "Where does the HTTP adapter configure connection pool size and blocking?",
+      "category": "config",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/adapters.py",
+          "line_start": 240,
+          "line_end": 264,
+          "symbol": "HTTPAdapter.init_poolmanager",
+          "expected_snippet_anchor": "def init_poolmanager("
+        }
+      ]
+    },
+    {
+      "id": "req-12",
+      "repo": "requests",
+      "question": "Where does the HTTP adapter translate urllib3 errors into ConnectTimeout and ProxyError?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/adapters.py",
+          "line_start": 613,
+          "line_end": 719,
+          "symbol": "HTTPAdapter.send",
+          "expected_snippet_anchor": "def send("
+        }
+      ]
+    },
+    {
+      "id": "req-13",
+      "repo": "requests",
+      "question": "How does HTTPBasicAuth attach an Authorization header?",
+      "category": "behavior",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/auth.py",
+          "line_start": 94,
+          "line_end": 96,
+          "symbol": "HTTPBasicAuth.__call__",
+          "expected_snippet_anchor": "def __call__(self, r):"
+        }
+      ]
+    },
+    {
+      "id": "req-14",
+      "repo": "requests",
+      "question": "How does digest authentication retry after a 401 challenge?",
+      "category": "lifecycle",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/auth.py",
+          "line_start": 241,
+          "line_end": 283,
+          "symbol": "HTTPDigestAuth.handle_401",
+          "expected_snippet_anchor": "def handle_401(self, r, **kwargs):"
+        }
+      ]
+    },
+    {
+      "id": "req-15",
+      "repo": "requests",
+      "question": "Where does a cookie lookup raise CookieConflictError for duplicate names?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/cookies.py",
+          "line_start": 386,
+          "line_end": 413,
+          "symbol": "RequestsCookieJar._find_no_duplicates",
+          "expected_snippet_anchor": "def _find_no_duplicates(self, name, domain=None, path=None):"
+        }
+      ]
+    },
+    {
+      "id": "req-16",
+      "repo": "requests",
+      "question": "How does cookiejar_from_dict handle existing cookie names?",
+      "category": "symbol",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/cookies.py",
+          "line_start": 521,
+          "line_end": 539,
+          "symbol": "cookiejar_from_dict",
+          "expected_snippet_anchor": "def cookiejar_from_dict(cookie_dict, cookiejar=None, overwrite=True):"
+        }
+      ]
+    },
+    {
+      "id": "req-17",
+      "repo": "requests",
+      "question": "Where are netrc credentials looked up for a URL host?",
+      "category": "config",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/utils.py",
+          "line_start": 204,
+          "line_end": 258,
+          "symbol": "get_netrc_auth",
+          "expected_snippet_anchor": "def get_netrc_auth(url, raise_errors=False):"
+        }
+      ]
+    },
+    {
+      "id": "req-18",
+      "repo": "requests",
+      "question": "How are no_proxy entries checked against IPv4 CIDR ranges?",
+      "category": "config",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/utils.py",
+          "line_start": 765,
+          "line_end": 823,
+          "symbol": "should_bypass_proxies",
+          "expected_snippet_anchor": "def should_bypass_proxies(url, no_proxy):"
+        }
+      ]
+    },
+    {
+      "id": "req-19",
+      "repo": "requests",
+      "question": "How can dispatch_hook replace the original hook data with a callback result?",
+      "category": "symbol",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/hooks.py",
+          "line_start": 22,
+          "line_end": 33,
+          "symbol": "dispatch_hook",
+          "expected_snippet_anchor": "def dispatch_hook(key, hooks, hook_data, **kwargs):"
+        }
+      ]
+    },
+    {
+      "id": "req-20",
+      "repo": "requests",
+      "question": "Where does the public GET helper default to allowing redirects?",
+      "category": "behavior",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/requests/api.py",
+          "line_start": 62,
+          "line_end": 73,
+          "symbol": "get",
+          "expected_snippet_anchor": "def get(url, params=None, **kwargs):"
+        }
+      ]
+    },
+    {
+      "id": "flask-01",
+      "repo": "flask",
+      "question": "Where does Flask run request preprocessing, dispatch and finalization together?",
+      "category": "lifecycle",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 904,
+          "line_end": 920,
+          "symbol": "Flask.full_dispatch_request",
+          "expected_snippet_anchor": "def full_dispatch_request(self) -> Response:"
+        }
+      ]
+    },
+    {
+      "id": "flask-02",
+      "repo": "flask",
+      "question": "How does Flask dispatch a matched URL rule to its view function?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 879,
+          "line_end": 902,
+          "symbol": "Flask.dispatch_request",
+          "expected_snippet_anchor": "def dispatch_request(self) -> ft.ResponseReturnValue:"
+        }
+      ]
+    },
+    {
+      "id": "flask-03",
+      "repo": "flask",
+      "question": "Where does Flask log an unhandled exception and build an InternalServerError?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 811,
+          "line_end": 862,
+          "symbol": "Flask.handle_exception",
+          "expected_snippet_anchor": "def handle_exception(self, e: Exception) -> Response:"
+        }
+      ]
+    },
+    {
+      "id": "flask-04",
+      "repo": "flask",
+      "question": "How does Flask convert a view return tuple into a response with status and headers?",
+      "category": "behavior",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 1129,
+          "line_end": 1269,
+          "symbol": "Flask.make_response",
+          "expected_snippet_anchor": "def make_response(self, rv: ft.ResponseReturnValue) -> Response:"
+        }
+      ]
+    },
+    {
+      "id": "flask-05",
+      "repo": "flask",
+      "question": "Where are URL value preprocessors run before before_request callbacks?",
+      "category": "lifecycle",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 1271,
+          "line_end": 1296,
+          "symbol": "Flask.preprocess_request",
+          "expected_snippet_anchor": "def preprocess_request(self) -> ft.ResponseReturnValue | None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-06",
+      "repo": "flask",
+      "question": "Where does Flask save the session after running after_request handlers?",
+      "category": "lifecycle",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 1298,
+          "line_end": 1324,
+          "symbol": "Flask.process_response",
+          "expected_snippet_anchor": "def process_response(self, response: Response) -> Response:"
+        }
+      ]
+    },
+    {
+      "id": "flask-07",
+      "repo": "flask",
+      "question": "How is the URL adapter configured outside a request using SERVER_NAME?",
+      "category": "config",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/app.py",
+          "line_start": 425,
+          "line_end": 476,
+          "symbol": "Flask.create_url_adapter",
+          "expected_snippet_anchor": "def create_url_adapter(self, request: Request | None) -> MapAdapter | None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-08",
+      "repo": "flask",
+      "question": "Where does Flask load a config file named by an environment variable?",
+      "category": "config",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/config.py",
+          "line_start": 102,
+          "line_end": 124,
+          "symbol": "Config.from_envvar",
+          "expected_snippet_anchor": "def from_envvar(self, variable_name: str, silent: bool = False) -> bool:"
+        }
+      ]
+    },
+    {
+      "id": "flask-09",
+      "repo": "flask",
+      "question": "How are prefixed environment variables decoded as JSON and nested config keys?",
+      "category": "config",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/config.py",
+          "line_start": 126,
+          "line_end": 185,
+          "symbol": "Config.from_prefixed_env",
+          "expected_snippet_anchor": "def from_prefixed_env("
+        }
+      ]
+    },
+    {
+      "id": "flask-10",
+      "repo": "flask",
+      "question": "Which attributes does Config.from_object import from a settings object?",
+      "category": "symbol",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/config.py",
+          "line_start": 218,
+          "line_end": 254,
+          "symbol": "Config.from_object",
+          "expected_snippet_anchor": "def from_object(self, obj: object | str) -> None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-11",
+      "repo": "flask",
+      "question": "How does popping a request context trigger teardown and close the request?",
+      "category": "lifecycle",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/ctx.py",
+          "line_start": 396,
+          "line_end": 431,
+          "symbol": "RequestContext.pop",
+          "expected_snippet_anchor": "def pop(self, exc: BaseException | None = _sentinel) -> None:  # type: ignore"
+        }
+      ]
+    },
+    {
+      "id": "flask-12",
+      "repo": "flask",
+      "question": "Where does pushing an application context send the appcontext_pushed signal?",
+      "category": "lifecycle",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/ctx.py",
+          "line_start": 251,
+          "line_end": 254,
+          "symbol": "AppContext.push",
+          "expected_snippet_anchor": "def push(self) -> None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-13",
+      "repo": "flask",
+      "question": "How is a bad signature handled when opening a secure cookie session?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/sessions.py",
+          "line_start": 336,
+          "line_end": 348,
+          "symbol": "SecureCookieSessionInterface.open_session",
+          "expected_snippet_anchor": "def open_session(self, app: Flask, request: Request) -> SecureCookieSession | None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-14",
+      "repo": "flask",
+      "question": "Where are secret key fallbacks configured for the session signing serializer?",
+      "category": "config",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/sessions.py",
+          "line_start": 317,
+          "line_end": 334,
+          "symbol": "SecureCookieSessionInterface.get_signing_serializer",
+          "expected_snippet_anchor": "def get_signing_serializer(self, app: Flask) -> URLSafeTimedSerializer | None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-15",
+      "repo": "flask",
+      "question": "How does render_template select a Jinja template by name?",
+      "category": "symbol",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/templating.py",
+          "line_start": 138,
+          "line_end": 150,
+          "symbol": "render_template",
+          "expected_snippet_anchor": "def render_template("
+        }
+      ]
+    },
+    {
+      "id": "flask-16",
+      "repo": "flask",
+      "question": "Where are flashed messages stored in the session?",
+      "category": "behavior",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/helpers.py",
+          "line_start": 311,
+          "line_end": 342,
+          "symbol": "flash",
+          "expected_snippet_anchor": "def flash(message: str, category: str = \"message\") -> None:"
+        }
+      ]
+    },
+    {
+      "id": "flask-17",
+      "repo": "flask",
+      "question": "How are flashed messages filtered by category?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/helpers.py",
+          "line_start": 345,
+          "line_end": 384,
+          "symbol": "get_flashed_messages",
+          "expected_snippet_anchor": "def get_flashed_messages("
+        }
+      ]
+    },
+    {
+      "id": "flask-18",
+      "repo": "flask",
+      "question": "Where does a method-based view fall back from HEAD to GET?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/views.py",
+          "line_start": 182,
+          "line_end": 191,
+          "symbol": "MethodView.dispatch_request",
+          "expected_snippet_anchor": "def dispatch_request(self, **kwargs: t.Any) -> ft.ResponseReturnValue:"
+        }
+      ]
+    },
+    {
+      "id": "flask-19",
+      "repo": "flask",
+      "question": "How does the CLI distinguish a missing app module from an ImportError inside it?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/cli.py",
+          "line_start": 241,
+          "line_end": 264,
+          "symbol": "locate_app",
+          "expected_snippet_anchor": "def locate_app("
+        }
+      ]
+    },
+    {
+      "id": "flask-20",
+      "repo": "flask",
+      "question": "How does FlaskClient.session_transaction persist modified session cookies during tests?",
+      "category": "symbol",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/flask/testing.py",
+          "line_start": 134,
+          "line_end": 182,
+          "symbol": "FlaskClient.session_transaction",
+          "expected_snippet_anchor": "def session_transaction("
+        }
+      ]
+    },
+    {
+      "id": "click-01",
+      "repo": "click",
+      "question": "How does closing a Click context release registered resources?",
+      "category": "lifecycle",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 599,
+          "line_end": 606,
+          "symbol": "Context.close",
+          "expected_snippet_anchor": "def close(self) -> None:"
+        }
+      ]
+    },
+    {
+      "id": "click-02",
+      "repo": "click",
+      "question": "How does Context.forward fill missing keyword arguments from current parameters?",
+      "category": "symbol",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 790,
+          "line_end": 807,
+          "symbol": "Context.forward",
+          "expected_snippet_anchor": "def forward(__self, __cmd: \"Command\", *args: t.Any, **kwargs: t.Any) -> t.Any:"
+        }
+      ]
+    },
+    {
+      "id": "click-03",
+      "repo": "click",
+      "question": "Where is a command callback invoked with parsed context parameters?",
+      "category": "lifecycle",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 1432,
+          "line_end": 1443,
+          "symbol": "Command.invoke",
+          "expected_snippet_anchor": "def invoke(self, ctx: Context) -> t.Any:"
+        }
+      ]
+    },
+    {
+      "id": "click-04",
+      "repo": "click",
+      "question": "How does a command group report an unknown subcommand after token normalization?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 1731,
+          "line_end": 1756,
+          "symbol": "MultiCommand.resolve_command",
+          "expected_snippet_anchor": "def resolve_command("
+        }
+      ]
+    },
+    {
+      "id": "click-05",
+      "repo": "click",
+      "question": "Where does an option check the automatic environment variable prefix?",
+      "category": "config",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 2901,
+          "line_end": 2918,
+          "symbol": "Option.resolve_envvar_value",
+          "expected_snippet_anchor": "def resolve_envvar_value(self, ctx: Context) -> t.Optional[str]:"
+        }
+      ]
+    },
+    {
+      "id": "click-06",
+      "repo": "click",
+      "question": "Where are missing required parameters rejected after type conversion?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/core.py",
+          "line_start": 2358,
+          "line_end": 2367,
+          "symbol": "Parameter.process_value",
+          "expected_snippet_anchor": "def process_value(self, ctx: Context, value: t.Any) -> t.Any:"
+        }
+      ]
+    },
+    {
+      "id": "click-07",
+      "repo": "click",
+      "question": "How does pass_context inject the current context into a callback?",
+      "category": "symbol",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/click/decorators.py",
+          "line_start": 27,
+          "line_end": 35,
+          "symbol": "pass_context",
+          "expected_snippet_anchor": "def pass_context(f: \"t.Callable[te.Concatenate[Context, P], R]\") -> \"t.Callable[P, R]\":"
+        }
+      ]
+    },
+    {
+      "id": "click-08",
+      "repo": "click",
+      "question": "Where does the version option infer the package version from metadata?",
+      "category": "config",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/click/decorators.py",
+          "line_start": 412,
+          "line_end": 522,
+          "symbol": "version_option",
+          "expected_snippet_anchor": "def version_option("
+        }
+      ]
+    },
+    {
+      "id": "click-09",
+      "repo": "click",
+      "question": "How does the confirmation option abort a command when the user declines?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/decorators.py",
+          "line_start": 371,
+          "line_end": 392,
+          "symbol": "confirmation_option",
+          "expected_snippet_anchor": "def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:"
+        }
+      ]
+    },
+    {
+      "id": "click-10",
+      "repo": "click",
+      "question": "How does an interactive prompt retry invalid input and confirm a repeated value?",
+      "category": "behavior",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/click/termui.py",
+          "line_start": 79,
+          "line_end": 187,
+          "symbol": "prompt",
+          "expected_snippet_anchor": "def prompt("
+        }
+      ]
+    },
+    {
+      "id": "click-11",
+      "repo": "click",
+      "question": "Where are yes and no answers validated for a confirmation prompt?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/termui.py",
+          "line_start": 190,
+          "line_end": 248,
+          "symbol": "confirm",
+          "expected_snippet_anchor": "def confirm("
+        }
+      ]
+    },
+    {
+      "id": "click-12",
+      "repo": "click",
+      "question": "Where does the terminal progress bar helper construct a ProgressBar?",
+      "category": "behavior",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/click/termui.py",
+          "line_start": 283,
+          "line_end": 432,
+          "symbol": "progressbar",
+          "expected_snippet_anchor": "def progressbar("
+        }
+      ]
+    },
+    {
+      "id": "click-13",
+      "repo": "click",
+      "question": "How does a choice parameter normalize case before matching allowed values?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/types.py",
+          "line_start": 269,
+          "line_end": 305,
+          "symbol": "Choice.convert",
+          "expected_snippet_anchor": "def convert("
+        }
+      ]
+    },
+    {
+      "id": "click-14",
+      "repo": "click",
+      "question": "Where does a datetime parameter try multiple date formats before failing?",
+      "category": "error_handling",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/types.py",
+          "line_start": 378,
+          "line_end": 399,
+          "symbol": "DateTime.convert",
+          "expected_snippet_anchor": "def convert("
+        }
+      ]
+    },
+    {
+      "id": "click-15",
+      "repo": "click",
+      "question": "How are path existence, readability and write permissions checked during conversion?",
+      "category": "error_handling",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/click/types.py",
+          "line_start": 857,
+          "line_end": 932,
+          "symbol": "Path.convert",
+          "expected_snippet_anchor": "def convert("
+        }
+      ]
+    },
+    {
+      "id": "click-16",
+      "repo": "click",
+      "question": "How does the CLI test runner restore standard streams and environment variables after isolation?",
+      "category": "lifecycle",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/click/testing.py",
+          "line_start": 207,
+          "line_end": 351,
+          "symbol": "CliRunner.isolation",
+          "expected_snippet_anchor": "def isolation("
+        }
+      ]
+    },
+    {
+      "id": "click-17",
+      "repo": "click",
+      "question": "How does CliRunner.invoke capture SystemExit and produce a Result?",
+      "category": "symbol",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/testing.py",
+          "line_start": 353,
+          "line_end": 452,
+          "symbol": "CliRunner.invoke",
+          "expected_snippet_anchor": "def invoke("
+        }
+      ]
+    },
+    {
+      "id": "click-18",
+      "repo": "click",
+      "question": "Where is a long program name wrapped in the help usage line?",
+      "category": "behavior",
+      "difficulty": "medium",
+      "ground_truth": [
+        {
+          "file_path": "src/click/formatting.py",
+          "line_start": 145,
+          "line_end": 183,
+          "symbol": "HelpFormatter.write_usage",
+          "expected_snippet_anchor": "def write_usage("
+        }
+      ]
+    },
+    {
+      "id": "click-19",
+      "repo": "click",
+      "question": "How does Click choose a platform-specific application config directory?",
+      "category": "config",
+      "difficulty": "hard",
+      "ground_truth": [
+        {
+          "file_path": "src/click/utils.py",
+          "line_start": 446,
+          "line_end": 492,
+          "symbol": "get_app_dir",
+          "expected_snippet_anchor": "def get_app_dir(app_name: str, roaming: bool = True, force_posix: bool = False) -> str:"
+        }
+      ]
+    },
+    {
+      "id": "click-20",
+      "repo": "click",
+      "question": "Where does ClickException.show print the formatted error message?",
+      "category": "symbol",
+      "difficulty": "easy",
+      "ground_truth": [
+        {
+          "file_path": "src/click/exceptions.py",
+          "line_start": 44,
+          "line_end": 52,
+          "symbol": "ClickException.show",
+          "expected_snippet_anchor": "def show(self, file: t.Optional[t.IO[t.Any]] = None) -> None:"
+        }
+      ]
+    }
+  ]
+}
