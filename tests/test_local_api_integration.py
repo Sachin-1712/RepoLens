@@ -4,6 +4,7 @@ import git
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import app
 from app.services.local_store import _store_for, get_local_store
 
@@ -47,6 +48,11 @@ def local_app_client(tmp_path, monkeypatch):
     workspace_dir = tmp_path / "workspace"
     monkeypatch.setenv("ENABLE_LOCAL_STORE", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_DIR", str(workspace_dir))
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("USE_VERTEX_AI", "")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(settings, "USE_VERTEX_AI", False)
+    monkeypatch.setattr(settings, "GCP_PROJECT", "")
     _store_for.cache_clear()
 
     store = get_local_store()
@@ -73,8 +79,13 @@ def test_local_workspace_end_to_end_flows(local_app_client):
 
     caps = client.get("/api/v1/capabilities")
     assert caps.status_code == 200
-    assert caps.json()["storage_mode"] == "local"
-    assert caps.json()["workspace"]["mcp"] is True
+    caps_json = caps.json()
+    assert caps_json["storage_mode"] == "local"
+    assert caps_json["workspace"]["mcp"] is True
+    assert caps_json["workspace"]["wiki"] is True
+    assert caps_json["workspace"]["diagrams"] is True
+    assert caps_json["workspace"]["diff"] is True
+    assert caps_json["workspace"]["streaming_chat"] is True
 
     listing = client.get("/api/v1/repositories")
     assert listing.status_code == 200
@@ -130,6 +141,46 @@ def test_local_workspace_end_to_end_flows(local_app_client):
     assert stats.status_code == 200
     assert stats.json()["usage_statistics"]["total_questions_asked"] == 1
 
+    wiki = client.get(f"/api/v1/repositories/{repo_id}/wiki")
+    assert wiki.status_code == 200
+    assert wiki.json()["commit_sha"] == commit_sha
+    assert wiki.json()["pages"]
+
+    class_diag = client.get(f"/api/v1/repositories/{repo_id}/diagrams/class")
+    assert class_diag.status_code == 200
+    assert class_diag.json()["mermaid"].startswith("classDiagram")
+
+    seq_diag = client.get(
+        f"/api/v1/repositories/{repo_id}/diagrams/sequence",
+        params={"symbol": "handle_request"},
+    )
+    assert seq_diag.status_code == 200
+    assert any(s["callee_symbol"] == "compute_total" for s in seq_diag.json()["steps"])
+
+    commits_res = client.get(f"/api/v1/repositories/{repo_id}/commits")
+    assert commits_res.status_code == 200
+    assert len(commits_res.json()["commits"]) == 1
+
+    search_res = client.get(
+        f"/api/v1/repositories/{repo_id}/search",
+        params={"q": "compute_total"},
+    )
+    assert search_res.status_code == 200
+    assert any(hit["title"] == "compute_total" for hit in search_res.json()["hits"])
+
+    stream_res = client.post(
+        f"/api/v1/repositories/{repo_id}/chat/stream",
+        json={"question": "How does compute_total work?"},
+    )
+    assert stream_res.status_code == 200
+    assert stream_res.headers["content-type"].startswith("text/event-stream")
+    assert "event: citations" in stream_res.text
+    assert "event: done" in stream_res.text
+
+    eval_res = client.get("/api/v1/eval/results")
+    assert eval_res.status_code == 200
+    assert {"baseline", "evidence"} <= eval_res.json()["modes"].keys()
+
     (repo_dir / "pkg" / "helper.py").write_text(
         HELPER_PY + "\ndef extra():\n    return 1\n",
         encoding="utf-8",
@@ -138,6 +189,11 @@ def test_local_workspace_end_to_end_flows(local_app_client):
     assert synced.status_code == 200
     assert synced.json()["changed_files"] == 1
     assert synced.json()["reindexed"] is True
+
+    diff_res = client.get(f"/api/v1/repositories/{repo_id}/diff")
+    assert diff_res.status_code == 200
+    assert diff_res.json()["head_ref"] == "WORKING"
+    assert any(s["symbol_name"] == "extra" for s in diff_res.json()["added_symbols"])
 
     deleted_q = client.delete(f"/api/v1/questions/{q_body['question_id']}")
     assert deleted_q.status_code == 200
