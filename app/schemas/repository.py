@@ -67,6 +67,8 @@ class RepositoryResponse(BaseModel):
     total_files: int = 0
     total_lines: int = 0
     languages: Dict[str, Any] = {}
+    commit_sha: Optional[str] = None
+    indexed_scope: Optional[Dict[str, Any]] = None
     analyzed_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime

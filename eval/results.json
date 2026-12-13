@@ -1,0 +1,1142 @@
+{
+  "generated_at": "2026-12-13T05:30:33.406181+00:00",
+  "dataset": "eval/dataset.json",
+  "top_k": 5,
+  "repositories": {
+    "requests": {
+      "repo_url": "https://github.com/psf/requests.git",
+      "tag": "v2.32.3",
+      "commit_sha": "0e322af87745eff34caffe4df68456ebc20d9068"
+    },
+    "flask": {
+      "repo_url": "https://github.com/pallets/flask.git",
+      "tag": "3.1.0",
+      "commit_sha": "ab8149664182b662453a563161aa89013c806dc9"
+    },
+    "click": {
+      "repo_url": "https://github.com/pallets/click.git",
+      "tag": "8.1.8",
+      "commit_sha": "934813e4d421071a1b3db3973c02fe2721359a6e"
+    }
+  },
+  "thresholds": {
+    "min_file_at_1": 0.7,
+    "min_span_at_1": 0.6,
+    "min_validity": 0.99
+  },
+  "threshold_passed": true,
+  "threshold_violations": [],
+  "modes": {
+    "baseline": {
+      "total_questions": 60,
+      "overall": {
+        "total_questions": 60,
+        "file_at_1": 0.25,
+        "span_hit_at_1": 0.0833,
+        "exact_span_at_1": 0.0833,
+        "mean_line_iou_at_1": 0.0886,
+        "mrr": 0.1369,
+        "recall_at_5": 0.25,
+        "citation_validity_rate": 1.0,
+        "miss_rate": 0.75,
+        "valid_citations": 300,
+        "total_citations": 300
+      },
+      "per_repo": {
+        "click": {
+          "total_questions": 20,
+          "file_at_1": 0.15,
+          "span_hit_at_1": 0.1,
+          "exact_span_at_1": 0.1,
+          "mean_line_iou_at_1": 0.1159,
+          "mrr": 0.1,
+          "recall_at_5": 0.1,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.9,
+          "valid_citations": 100,
+          "total_citations": 100
+        },
+        "flask": {
+          "total_questions": 20,
+          "file_at_1": 0.35,
+          "span_hit_at_1": 0.1,
+          "exact_span_at_1": 0.1,
+          "mean_line_iou_at_1": 0.1,
+          "mrr": 0.1783,
+          "recall_at_5": 0.35,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.65,
+          "valid_citations": 100,
+          "total_citations": 100
+        },
+        "requests": {
+          "total_questions": 20,
+          "file_at_1": 0.25,
+          "span_hit_at_1": 0.05,
+          "exact_span_at_1": 0.05,
+          "mean_line_iou_at_1": 0.05,
+          "mrr": 0.1325,
+          "recall_at_5": 0.3,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.7,
+          "valid_citations": 100,
+          "total_citations": 100
+        }
+      },
+      "sample_failures": [
+        {
+          "id": "click-01",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "easy",
+          "question": "How does closing a Click context release registered resources?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 599,
+              "line_end": 606,
+              "symbol": "Context.close"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_options.py",
+            "line_start": 459,
+            "line_end": 462,
+            "symbol": "test_callback_validates_prompt.cli",
+            "score": 0.371391
+          }
+        },
+        {
+          "id": "click-02",
+          "repo": "click",
+          "category": "symbol",
+          "difficulty": "medium",
+          "question": "How does Context.forward fill missing keyword arguments from current parameters?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 790,
+              "line_end": 807,
+              "symbol": "Context.forward"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/globals.py",
+            "line_start": 20,
+            "line_end": 41,
+            "symbol": "get_current_context",
+            "score": 0.23449
+          }
+        },
+        {
+          "id": "click-03",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "medium",
+          "question": "Where is a command callback invoked with parsed context parameters?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1432,
+              "line_end": 1443,
+              "symbol": "Command.invoke"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_custom_classes.py",
+            "line_start": 4,
+            "line_end": 17,
+            "symbol": "test_command_context_class",
+            "score": 0.416526
+          }
+        },
+        {
+          "id": "click-04",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "hard",
+          "question": "How does a command group report an unknown subcommand after token normalization?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1731,
+              "line_end": 1756,
+              "symbol": "MultiCommand.resolve_command"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_basic.py",
+            "line_start": 28,
+            "line_end": 43,
+            "symbol": "test_repr",
+            "score": 0.387601
+          }
+        },
+        {
+          "id": "click-05",
+          "repo": "click",
+          "category": "config",
+          "difficulty": "medium",
+          "question": "Where does an option check the automatic environment variable prefix?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2901,
+              "line_end": 2918,
+              "symbol": "Option.resolve_envvar_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/exceptions.py",
+            "line_start": 239,
+            "line_end": 253,
+            "symbol": "BadOptionUsage",
+            "score": 0.290887
+          }
+        },
+        {
+          "id": "click-06",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where are missing required parameters rejected after type conversion?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2358,
+              "line_end": 2367,
+              "symbol": "Parameter.process_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 154,
+            "line_end": 164,
+            "symbol": "test_path_types",
+            "score": 0.161123
+          }
+        },
+        {
+          "id": "click-07",
+          "repo": "click",
+          "category": "symbol",
+          "difficulty": "easy",
+          "question": "How does pass_context inject the current context into a callback?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/decorators.py",
+              "line_start": 27,
+              "line_end": 35,
+              "symbol": "pass_context"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/globals.py",
+            "line_start": 20,
+            "line_end": 41,
+            "symbol": "get_current_context",
+            "score": 0.393496
+          }
+        },
+        {
+          "id": "click-09",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "medium",
+          "question": "How does the confirmation option abort a command when the user declines?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/decorators.py",
+              "line_start": 371,
+              "line_end": 392,
+              "symbol": "confirmation_option"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/core.py",
+            "line_start": 818,
+            "line_end": 834,
+            "symbol": "Context.get_parameter_source",
+            "score": 0.453195
+          }
+        },
+        {
+          "id": "click-10",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "hard",
+          "question": "How does an interactive prompt retry invalid input and confirm a repeated value?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/termui.py",
+              "line_start": 79,
+              "line_end": 187,
+              "symbol": "prompt"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_termui.py",
+            "line_start": 391,
+            "line_end": 420,
+            "symbol": "test_prompt_required_false",
+            "score": 0.283422
+          }
+        },
+        {
+          "id": "click-11",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where are yes and no answers validated for a confirmation prompt?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/termui.py",
+              "line_start": 190,
+              "line_end": 248,
+              "symbol": "confirm"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 41,
+            "line_end": 48,
+            "symbol": "test_group_command_same_option",
+            "score": 0.228831
+          }
+        },
+        {
+          "id": "click-13",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "medium",
+          "question": "How does a choice parameter normalize case before matching allowed values?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/types.py",
+              "line_start": 269,
+              "line_end": 305,
+              "symbol": "Choice.convert"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 41,
+            "line_end": 48,
+            "symbol": "test_group_command_same_option",
+            "score": 0.228831
+          }
+        },
+        {
+          "id": "click-14",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where does a datetime parameter try multiple date formats before failing?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.3188,
+          "expected": [
+            {
+              "file_path": "src/click/types.py",
+              "line_start": 378,
+              "line_end": 399,
+              "symbol": "DateTime.convert"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/types.py",
+            "line_start": 334,
+            "line_end": 402,
+            "symbol": "DateTime",
+            "score": 0.259559
+          }
+        }
+      ],
+      "sample_misses": [
+        {
+          "id": "click-01",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "easy",
+          "question": "How does closing a Click context release registered resources?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 599,
+              "line_end": 606,
+              "symbol": "Context.close"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_options.py",
+            "line_start": 459,
+            "line_end": 462,
+            "symbol": "test_callback_validates_prompt.cli",
+            "score": 0.371391
+          }
+        },
+        {
+          "id": "click-02",
+          "repo": "click",
+          "category": "symbol",
+          "difficulty": "medium",
+          "question": "How does Context.forward fill missing keyword arguments from current parameters?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 790,
+              "line_end": 807,
+              "symbol": "Context.forward"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/globals.py",
+            "line_start": 20,
+            "line_end": 41,
+            "symbol": "get_current_context",
+            "score": 0.23449
+          }
+        },
+        {
+          "id": "click-03",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "medium",
+          "question": "Where is a command callback invoked with parsed context parameters?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1432,
+              "line_end": 1443,
+              "symbol": "Command.invoke"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_custom_classes.py",
+            "line_start": 4,
+            "line_end": 17,
+            "symbol": "test_command_context_class",
+            "score": 0.416526
+          }
+        },
+        {
+          "id": "click-04",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "hard",
+          "question": "How does a command group report an unknown subcommand after token normalization?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1731,
+              "line_end": 1756,
+              "symbol": "MultiCommand.resolve_command"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_basic.py",
+            "line_start": 28,
+            "line_end": 43,
+            "symbol": "test_repr",
+            "score": 0.387601
+          }
+        },
+        {
+          "id": "click-05",
+          "repo": "click",
+          "category": "config",
+          "difficulty": "medium",
+          "question": "Where does an option check the automatic environment variable prefix?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2901,
+              "line_end": 2918,
+              "symbol": "Option.resolve_envvar_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/exceptions.py",
+            "line_start": 239,
+            "line_end": 253,
+            "symbol": "BadOptionUsage",
+            "score": 0.290887
+          }
+        },
+        {
+          "id": "click-06",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where are missing required parameters rejected after type conversion?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2358,
+              "line_end": 2367,
+              "symbol": "Parameter.process_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 154,
+            "line_end": 164,
+            "symbol": "test_path_types",
+            "score": 0.161123
+          }
+        },
+        {
+          "id": "click-07",
+          "repo": "click",
+          "category": "symbol",
+          "difficulty": "easy",
+          "question": "How does pass_context inject the current context into a callback?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/decorators.py",
+              "line_start": 27,
+              "line_end": 35,
+              "symbol": "pass_context"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/globals.py",
+            "line_start": 20,
+            "line_end": 41,
+            "symbol": "get_current_context",
+            "score": 0.393496
+          }
+        },
+        {
+          "id": "click-09",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "medium",
+          "question": "How does the confirmation option abort a command when the user declines?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/decorators.py",
+              "line_start": 371,
+              "line_end": 392,
+              "symbol": "confirmation_option"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/core.py",
+            "line_start": 818,
+            "line_end": 834,
+            "symbol": "Context.get_parameter_source",
+            "score": 0.453195
+          }
+        },
+        {
+          "id": "click-10",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "hard",
+          "question": "How does an interactive prompt retry invalid input and confirm a repeated value?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/termui.py",
+              "line_start": 79,
+              "line_end": 187,
+              "symbol": "prompt"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_termui.py",
+            "line_start": 391,
+            "line_end": 420,
+            "symbol": "test_prompt_required_false",
+            "score": 0.283422
+          }
+        },
+        {
+          "id": "click-11",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where are yes and no answers validated for a confirmation prompt?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/termui.py",
+              "line_start": 190,
+              "line_end": 248,
+              "symbol": "confirm"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 41,
+            "line_end": 48,
+            "symbol": "test_group_command_same_option",
+            "score": 0.228831
+          }
+        },
+        {
+          "id": "click-13",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "medium",
+          "question": "How does a choice parameter normalize case before matching allowed values?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/types.py",
+              "line_start": 269,
+              "line_end": 305,
+              "symbol": "Choice.convert"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "tests/test_shell_completion.py",
+            "line_start": 41,
+            "line_end": 48,
+            "symbol": "test_group_command_same_option",
+            "score": 0.228831
+          }
+        },
+        {
+          "id": "click-14",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where does a datetime parameter try multiple date formats before failing?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.3188,
+          "expected": [
+            {
+              "file_path": "src/click/types.py",
+              "line_start": 378,
+              "line_end": 399,
+              "symbol": "DateTime.convert"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/types.py",
+            "line_start": 334,
+            "line_end": 402,
+            "symbol": "DateTime",
+            "score": 0.259559
+          }
+        }
+      ],
+      "mode": "baseline",
+      "top_k": 5,
+      "timing_seconds": {
+        "indexing": 0.414,
+        "querying": 0.209,
+        "total": 0.623
+      }
+    },
+    "evidence": {
+      "total_questions": 60,
+      "overall": {
+        "total_questions": 60,
+        "file_at_1": 0.8167,
+        "span_hit_at_1": 0.65,
+        "exact_span_at_1": 0.65,
+        "mean_line_iou_at_1": 0.65,
+        "mrr": 0.7722,
+        "recall_at_5": 0.95,
+        "citation_validity_rate": 1.0,
+        "miss_rate": 0.05,
+        "valid_citations": 300,
+        "total_citations": 300
+      },
+      "per_repo": {
+        "click": {
+          "total_questions": 20,
+          "file_at_1": 0.8,
+          "span_hit_at_1": 0.65,
+          "exact_span_at_1": 0.65,
+          "mean_line_iou_at_1": 0.65,
+          "mrr": 0.7542,
+          "recall_at_5": 0.9,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.1,
+          "valid_citations": 100,
+          "total_citations": 100
+        },
+        "flask": {
+          "total_questions": 20,
+          "file_at_1": 0.8,
+          "span_hit_at_1": 0.7,
+          "exact_span_at_1": 0.7,
+          "mean_line_iou_at_1": 0.7,
+          "mrr": 0.8125,
+          "recall_at_5": 1.0,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.0,
+          "valid_citations": 100,
+          "total_citations": 100
+        },
+        "requests": {
+          "total_questions": 20,
+          "file_at_1": 0.85,
+          "span_hit_at_1": 0.6,
+          "exact_span_at_1": 0.6,
+          "mean_line_iou_at_1": 0.6,
+          "mrr": 0.75,
+          "recall_at_5": 0.95,
+          "citation_validity_rate": 1.0,
+          "miss_rate": 0.05,
+          "valid_citations": 100,
+          "total_citations": 100
+        }
+      },
+      "sample_failures": [
+        {
+          "id": "click-04",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "hard",
+          "question": "How does a command group report an unknown subcommand after token normalization?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1731,
+              "line_end": 1756,
+              "symbol": "MultiCommand.resolve_command"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/core.py",
+            "line_start": 269,
+            "line_end": 439,
+            "symbol": "Context.__init__",
+            "score": 0.204789
+          }
+        },
+        {
+          "id": "click-05",
+          "repo": "click",
+          "category": "config",
+          "difficulty": "medium",
+          "question": "Where does an option check the automatic environment variable prefix?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2901,
+              "line_end": 2918,
+              "symbol": "Option.resolve_envvar_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/utils.py",
+            "line_start": 575,
+            "line_end": 624,
+            "symbol": "_expand_args",
+            "score": 0.220635
+          }
+        },
+        {
+          "id": "req-20",
+          "repo": "requests",
+          "category": "behavior",
+          "difficulty": "easy",
+          "question": "Where does the public GET helper default to allowing redirects?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/requests/api.py",
+              "line_start": 62,
+              "line_end": 73,
+              "symbol": "get"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/requests/api.py",
+            "line_start": 88,
+            "line_end": 100,
+            "symbol": "head",
+            "score": 0.192043
+          }
+        },
+        {
+          "id": "click-01",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "easy",
+          "question": "How does closing a Click context release registered resources?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 2,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 599,
+              "line_end": 606,
+              "symbol": "Context.close"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/core.py",
+            "line_start": 587,
+            "line_end": 597,
+            "symbol": "Context.call_on_close",
+            "score": 0.473245
+          }
+        },
+        {
+          "id": "click-03",
+          "repo": "click",
+          "category": "lifecycle",
+          "difficulty": "medium",
+          "question": "Where is a command callback invoked with parsed context parameters?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 4,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1432,
+              "line_end": 1443,
+              "symbol": "Command.invoke"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/decorators.py",
+            "line_start": 546,
+            "line_end": 551,
+            "symbol": "HelpOption.show_help",
+            "score": 0.408136
+          }
+        },
+        {
+          "id": "click-06",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "medium",
+          "question": "Where are missing required parameters rejected after type conversion?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 2,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2358,
+              "line_end": 2367,
+              "symbol": "Parameter.process_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/types.py",
+            "line_start": 89,
+            "line_end": 94,
+            "symbol": "ParamType.get_missing_message",
+            "score": 0.193607
+          }
+        },
+        {
+          "id": "click-10",
+          "repo": "click",
+          "category": "behavior",
+          "difficulty": "hard",
+          "question": "How does an interactive prompt retry invalid input and confirm a repeated value?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 3,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/termui.py",
+              "line_start": 79,
+              "line_end": 187,
+              "symbol": "prompt"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/termui.py",
+            "line_start": 190,
+            "line_end": 248,
+            "symbol": "confirm",
+            "score": 0.319614
+          }
+        },
+        {
+          "id": "click-15",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "hard",
+          "question": "How are path existence, readability and write permissions checked during conversion?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 2,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/types.py",
+              "line_start": 857,
+              "line_end": 932,
+              "symbol": "Path.convert"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/utils.py",
+            "line_start": 520,
+            "line_end": 572,
+            "symbol": "_detect_program_name",
+            "score": 0.099779
+          }
+        },
+        {
+          "id": "flask-01",
+          "repo": "flask",
+          "category": "lifecycle",
+          "difficulty": "medium",
+          "question": "Where does Flask run request preprocessing, dispatch and finalization together?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 3,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/flask/app.py",
+              "line_start": 904,
+              "line_end": 920,
+              "symbol": "Flask.full_dispatch_request"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/flask/app.py",
+            "line_start": 1271,
+            "line_end": 1296,
+            "symbol": "Flask.preprocess_request",
+            "score": 0.211219
+          }
+        },
+        {
+          "id": "flask-05",
+          "repo": "flask",
+          "category": "lifecycle",
+          "difficulty": "medium",
+          "question": "Where are URL value preprocessors run before before_request callbacks?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 3,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/flask/app.py",
+              "line_start": 1271,
+              "line_end": 1296,
+              "symbol": "Flask.preprocess_request"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/flask/sansio/scaffold.py",
+            "line_start": 459,
+            "line_end": 484,
+            "symbol": "Scaffold.before_request",
+            "score": 0.805295
+          }
+        },
+        {
+          "id": "flask-06",
+          "repo": "flask",
+          "category": "lifecycle",
+          "difficulty": "hard",
+          "question": "Where does Flask save the session after running after_request handlers?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 3,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/flask/app.py",
+              "line_start": 1298,
+              "line_end": 1324,
+              "symbol": "Flask.process_response"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/flask/sansio/scaffold.py",
+            "line_start": 486,
+            "line_end": 505,
+            "symbol": "Scaffold.after_request",
+            "score": 0.790642
+          }
+        },
+        {
+          "id": "flask-12",
+          "repo": "flask",
+          "category": "lifecycle",
+          "difficulty": "easy",
+          "question": "Where does pushing an application context send the appcontext_pushed signal?",
+          "failure_type": "ranked_below_1",
+          "hit_rank": 2,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/flask/ctx.py",
+              "line_start": 251,
+              "line_end": 254,
+              "symbol": "AppContext.push"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/flask/signals.py",
+            "line_start": 1,
+            "line_end": 17,
+            "symbol": null,
+            "score": 0.882159
+          }
+        }
+      ],
+      "sample_misses": [
+        {
+          "id": "click-04",
+          "repo": "click",
+          "category": "error_handling",
+          "difficulty": "hard",
+          "question": "How does a command group report an unknown subcommand after token normalization?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 1731,
+              "line_end": 1756,
+              "symbol": "MultiCommand.resolve_command"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/core.py",
+            "line_start": 269,
+            "line_end": 439,
+            "symbol": "Context.__init__",
+            "score": 0.204789
+          }
+        },
+        {
+          "id": "click-05",
+          "repo": "click",
+          "category": "config",
+          "difficulty": "medium",
+          "question": "Where does an option check the automatic environment variable prefix?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/click/core.py",
+              "line_start": 2901,
+              "line_end": 2918,
+              "symbol": "Option.resolve_envvar_value"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/click/utils.py",
+            "line_start": 575,
+            "line_end": 624,
+            "symbol": "_expand_args",
+            "score": 0.220635
+          }
+        },
+        {
+          "id": "req-20",
+          "repo": "requests",
+          "category": "behavior",
+          "difficulty": "easy",
+          "question": "Where does the public GET helper default to allowing redirects?",
+          "failure_type": "miss_at_5",
+          "hit_rank": null,
+          "iou_at_1": 0.0,
+          "expected": [
+            {
+              "file_path": "src/requests/api.py",
+              "line_start": 62,
+              "line_end": 73,
+              "symbol": "get"
+            }
+          ],
+          "top_prediction": {
+            "file_path": "src/requests/api.py",
+            "line_start": 88,
+            "line_end": 100,
+            "symbol": "head",
+            "score": 0.192043
+          }
+        }
+      ],
+      "mode": "evidence",
+      "top_k": 5,
+      "timing_seconds": {
+        "indexing": 0.836,
+        "querying": 0.674,
+        "total": 1.51
+      }
+    }
+  }
+}

@@ -10,9 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import repositories, questions, analysis, agent
+from app.api import repositories, questions, analysis, agent, workspace
 from app.config import settings
 from app.database import engine, Base
+from app.services.local_store import get_local_store
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -25,12 +26,13 @@ from sqlalchemy import text
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Ensure vector extension is available on startup."""
-    try:
-        async with engine.begin() as conn:
-            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    except Exception as exc:
-        logger.warning("Could not initialize vector extension on startup: %s", exc)
+    """Ensure vector extension is available on startup when using PostgreSQL."""
+    if get_local_store() is None:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        except Exception as exc:
+            logger.warning("Could not initialize vector extension on startup: %s", exc)
     yield
 
 
@@ -67,6 +69,9 @@ app.include_router(
 )
 app.include_router(
     agent.router, prefix="/api/v1", tags=["ADK Agent"]
+)
+app.include_router(
+    workspace.router, prefix="/api/v1", tags=["Workspace"]
 )
 
 

@@ -5,11 +5,39 @@ for embedding and retrieval.
 
 import ast
 import logging
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import List, Optional
+import warnings
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import List, Optional, Union
+
+from app.services.evidence import normalize_repo_path, split_source_lines
 
 logger = logging.getLogger(__name__)
+
+DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+
+
+def parse_python(content: str) -> Optional[ast.Module]:
+    """Parse untrusted Python source, returning None when it is not valid."""
+    try:
+        with warnings.catch_warnings():
+            # Invalid escapes in someone else's code are not our warnings.
+            warnings.simplefilter("ignore")
+            return ast.parse(content.removeprefix("\ufeff"))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+
+
+def _signature(
+    node: Union[ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef]
+) -> str:
+    """Render a definition header on one line, however it was wrapped."""
+    if isinstance(node, ast.ClassDef):
+        bases = [ast.unparse(item) for item in (*node.bases, *node.keywords)]
+        return f"class {node.name}({', '.join(bases)}):" if bases else f"class {node.name}:"
+    prefix = "async def" if isinstance(node, ast.AsyncFunctionDef) else "def"
+    returns = f" -> {ast.unparse(node.returns)}" if node.returns else ""
+    return f"{prefix} {node.name}({ast.unparse(node.args)}){returns}:"
 
 
 @dataclass
@@ -18,10 +46,14 @@ class CodeChunkData:
 
     file_path: str
     chunk_text: str
-    chunk_type: str  # function | class | import | block
-    line_start: int
-    line_end: int
+    chunk_type: str  # function | class | block
+    line_start: int  # 1-indexed inclusive, decorators included
+    line_end: int  # 1-indexed inclusive
     language: str
+    symbol_name: Optional[str] = None  # qualified, e.g. "Session.request"
+    parent_symbol: Optional[str] = None  # e.g. "Session"
+    signature: Optional[str] = None
+    docstring: Optional[str] = None
 
 
 class ChunkingService:
@@ -46,11 +78,22 @@ class ChunkingService:
         ".kt": "kotlin",
         ".scala": "scala",
         ".cs": "csharp",
+        ".md": "markdown",
+        ".txt": "text",
     }
 
     CHUNK_SIZE_LINES = 50  # fallback chunk size for generic splitting
 
     # ── Public ───────────────────────────────────────────
+
+    @classmethod
+    def detect_language(cls, file_path: str) -> str:
+        """Infer a language label from a file name."""
+        path = PurePosixPath(normalize_repo_path(file_path))
+        language = cls.EXTENSION_LANG_MAP.get(path.suffix.lower())
+        if language:
+            return language
+        return "markdown" if path.name.upper().startswith("README") else "unknown"
 
     @classmethod
     def chunk_file(
@@ -66,82 +109,110 @@ class ChunkingService:
         if content is None:
             return []
 
-        relative = str(file_path.relative_to(repo_root))
-        language = cls.EXTENSION_LANG_MAP.get(file_path.suffix, "unknown")
+        relative = file_path.relative_to(repo_root).as_posix()
+        return cls.chunk_content(relative, content, cls.detect_language(relative))
 
+    @classmethod
+    def chunk_content(
+        cls, rel_path: str, content: str, language: str
+    ) -> List[CodeChunkData]:
+        """Chunk in-memory source. Paths are normalised to POSIX separators."""
+        rel_path = normalize_repo_path(rel_path)
         if language == "python":
-            chunks = cls._extract_python_chunks(relative, content)
-        else:
-            chunks = cls._extract_generic_chunks(relative, content, language)
+            return cls._extract_python_chunks(rel_path, content)
+        return cls._line_chunks(rel_path, split_source_lines(content), language)
 
-        logger.debug(
-            "Chunked %s → %d chunks", relative, len(chunks)
-        )
-        return chunks
-
-    # ── Python-specific AST parsing ──────────────────────
+    # ── Python AST extraction ────────────────────────────
 
     @classmethod
     def _extract_python_chunks(
         cls, rel_path: str, content: str
     ) -> List[CodeChunkData]:
+        """
+        Emit one chunk per class and function (methods and nested functions
+        included) plus "block" chunks for the module-level code between them.
+        """
+        lines = split_source_lines(content)
+        tree = parse_python(content)
+        if tree is None:
+            logger.info("Cannot parse %s; using line-based chunks", rel_path)
+            return cls._line_chunks(rel_path, lines, "python")
+
         chunks: List[CodeChunkData] = []
-        try:
-            tree = ast.parse(content)
-        except SyntaxError:
-            return cls._extract_generic_chunks(rel_path, content, "python")
+        next_gap_line = 1  # first module-level line not yet covered by a chunk
 
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                chunk_type = "function"
-            elif isinstance(node, ast.ClassDef):
-                chunk_type = "class"
-            else:
-                continue
+        def visit(node: ast.AST, parent: Optional[str]) -> None:
+            nonlocal next_gap_line
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, ast.expr):
+                    continue  # expressions cannot contain definitions
+                if not isinstance(child, DEFINITIONS):
+                    visit(child, parent)
+                    continue
 
-            source = ast.get_source_segment(content, node)
-            if source:
-                chunks.append(
-                    CodeChunkData(
-                        file_path=rel_path,
-                        chunk_text=source,
-                        chunk_type=chunk_type,
-                        line_start=node.lineno,
-                        line_end=node.end_lineno or node.lineno,
-                        language="python",
-                    )
+                start = min(
+                    [child.lineno] + [d.lineno for d in child.decorator_list]
                 )
+                end = child.end_lineno or child.lineno
+                if parent is None:
+                    chunks.extend(cls._line_chunks(
+                        rel_path, lines, "python", next_gap_line, start - 1
+                    ))
+                    next_gap_line = max(next_gap_line, end + 1)
+                name = f"{parent}.{child.name}" if parent else child.name
+                chunks.append(CodeChunkData(
+                    file_path=rel_path,
+                    chunk_text="\n".join(lines[start - 1 : end]),
+                    chunk_type="class" if isinstance(child, ast.ClassDef) else "function",
+                    line_start=start,
+                    line_end=end,
+                    language="python",
+                    symbol_name=name,
+                    parent_symbol=parent,
+                    signature=_signature(child),
+                    docstring=ast.get_docstring(child),
+                ))
+                visit(child, name)
 
-        # If no AST nodes found, fall back to generic
-        if not chunks:
-            chunks = cls._extract_generic_chunks(rel_path, content, "python")
-
+        try:
+            visit(tree, None)
+        except RecursionError:  # pathological nesting, e.g. huge elif chains
+            return cls._line_chunks(rel_path, lines, "python")
+        chunks.extend(
+            cls._line_chunks(rel_path, lines, "python", next_gap_line, len(lines))
+        )
         return chunks
 
-    # ── Generic line-based splitting ─────────────────────
+    # ── Line-based extraction ────────────────────────────
 
     @classmethod
-    def _extract_generic_chunks(
-        cls, rel_path: str, content: str, language: str
+    def _line_chunks(
+        cls,
+        rel_path: str,
+        lines: List[str],
+        language: str,
+        start: int = 1,
+        end: Optional[int] = None,
     ) -> List[CodeChunkData]:
+        """Split an inclusive 1-based line range into non-empty "block" chunks."""
+        end = len(lines) if end is None else end
         chunks: List[CodeChunkData] = []
-        lines = content.split("\n")
-
-        for i in range(0, len(lines), cls.CHUNK_SIZE_LINES):
-            block = lines[i : i + cls.CHUNK_SIZE_LINES]
-            text = "\n".join(block)
-            if text.strip():
-                chunks.append(
-                    CodeChunkData(
-                        file_path=rel_path,
-                        chunk_text=text,
-                        chunk_type="block",
-                        line_start=i + 1,
-                        line_end=min(i + cls.CHUNK_SIZE_LINES, len(lines)),
-                        language=language,
-                    )
-                )
-
+        for first in range(start, end + 1, cls.CHUNK_SIZE_LINES):
+            last = min(first + cls.CHUNK_SIZE_LINES - 1, end)
+            # Cite the code itself, not the blank lines around it.
+            while first <= last and not lines[first - 1].strip():
+                first += 1
+            while last >= first and not lines[last - 1].strip():
+                last -= 1
+            if first <= last:
+                chunks.append(CodeChunkData(
+                    file_path=rel_path,
+                    chunk_text="\n".join(lines[first - 1 : last]),
+                    chunk_type="block",
+                    line_start=first,
+                    line_end=last,
+                    language=language,
+                ))
         return chunks
 
     # ── Helpers ──────────────────────────────────────────

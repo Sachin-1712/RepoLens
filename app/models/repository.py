@@ -33,6 +33,8 @@ class Repository(Base):
     total_files = Column(Integer, default=0)
     total_lines = Column(Integer, default=0)
     languages = Column(JSON, default=dict)
+    commit_sha = Column(String(64), nullable=True)  # revision the index describes
+    indexed_scope = Column(JSON, nullable=True)  # what was and was not indexed
 
     # ── Timestamps ───────────────────────────────────────
     analyzed_at = Column(DateTime, nullable=True)
@@ -47,6 +49,13 @@ class Repository(Base):
     )
 
     # ── Relationships ────────────────────────────────────
+    source_files = relationship(
+        "SourceFile",
+        back_populates="repository",
+        cascade="all, delete-orphan",
+        lazy="raise",
+        passive_deletes=True,
+    )
     code_chunks = relationship(
         "CodeChunk",
         back_populates="repository",

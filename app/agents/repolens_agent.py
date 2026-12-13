@@ -44,11 +44,12 @@ class RepoLensAgent:
         self.client = self._init_genai_client()
         self.agent_instance = self._build_adk_agent()
 
-    def _init_genai_client(self) -> genai.Client:
+    def _init_genai_client(self) -> Optional[genai.Client]:
         """
         Initialize Google GenAI client.
         Production MUST use Vertex AI + ADC.
         GEMINI_API_KEY is allowed ONLY as an explicit local-development fallback.
+        Returns None when neither is configured, which disables the agent.
         """
         if settings.USE_VERTEX_AI or (settings.GCP_PROJECT and not settings.GEMINI_API_KEY):
             logger.info(
@@ -67,11 +68,16 @@ class RepoLensAgent:
             logger.info("Initializing GenAI client with GEMINI_API_KEY (Local Dev Fallback)")
             return genai.Client(api_key=settings.GEMINI_API_KEY)
         else:
-            logger.info("Defaulting to genai.Client() with ADC")
-            return genai.Client()
+            logger.warning(
+                "Neither GEMINI_API_KEY nor Vertex AI is configured; "
+                "the ADK agent is unavailable."
+            )
+            return None
 
     def _build_adk_agent(self) -> Any:
         """Build the native ADK agent with the same authenticated Gemini client settings."""
+        if self.client is None:
+            return None
         try:
             from google.adk.agents import Agent
             from google.adk.models.google_llm import Gemini
