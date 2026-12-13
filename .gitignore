@@ -48,6 +48,10 @@ alembic/versions/__pycache__/
 *.bin
 .cache/
 
+# Frontend web workspace build artifacts
+web/node_modules/
+web/dist/
+
 # LaTeX build files
 *.aux
 *.log
