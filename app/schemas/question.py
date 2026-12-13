@@ -30,6 +30,10 @@ class SourceReference(BaseModel):
     line_end: int
     relevance_score: float
     snippet: Optional[str] = None
+    symbol_name: Optional[str] = None
+    commit_sha: Optional[str] = None
+    verified: bool = True
+    evidence_type: str = "verified_span"
 
 
 class QuestionResponse(BaseModel):
@@ -40,6 +44,7 @@ class QuestionResponse(BaseModel):
     question: str
     answer: Optional[str] = None
     confidence_score: Optional[float] = None
+    commit_sha: Optional[str] = None
     sources: List[SourceReference] = []
     model_used: Optional[str] = None
     processing_time_ms: Optional[int] = None

@@ -13,6 +13,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
 from sqlalchemy import select, func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db
 from app.config import settings
@@ -28,6 +29,7 @@ from app.schemas.repository import (
     RepositoryUpdate,
 )
 from app.services.ingestion import IngestionService
+from app.services.local_store import get_local_store
 
 router = APIRouter(prefix="/repositories", tags=["Repositories"])
 
@@ -58,6 +60,41 @@ async def create_repository(
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryCreateResponse:
     ensure_repository_mutations_allowed()
+    store = get_local_store()
+    if store is not None:
+        existing_list = await run_in_threadpool(store.list_repositories, None, None, 500, 0)
+        for existing in existing_list["repositories"]:
+            if existing["repo_url"] == payload.repo_url:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "error": "Repository already exists",
+                        "repository_id": existing["id"],
+                    },
+                )
+        repo_name = payload.name or payload.repo_url.rstrip("/").split("/")[-1]
+        try:
+            clone_dir = await run_in_threadpool(
+                IngestionService.clone_repository, payload.repo_url, payload.branch
+            )
+            created = await run_in_threadpool(
+                store.index_local_repo,
+                clone_dir,
+                name=repo_name,
+                repo_url=payload.repo_url,
+                branch=payload.branch,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "Repository clone failed", "message": str(exc)},
+            ) from exc
+        return RepositoryCreateResponse(
+            **RepositoryResponse.model_validate(created).model_dump(),
+            message="Repository indexed in local workspace",
+            job_id="local-sync",
+        )
+
     # Check for duplicates
     result = await db.execute(
         select(Repository).where(Repository.repo_url == payload.repo_url)
@@ -113,6 +150,20 @@ async def list_repositories(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryListResponse:
+    store = get_local_store()
+    if store is not None:
+        data = await run_in_threadpool(
+            store.list_repositories, status_filter, search, limit, offset
+        )
+        return RepositoryListResponse(
+            total=data["total"],
+            limit=data["limit"],
+            offset=data["offset"],
+            repositories=[
+                RepositoryResponse.model_validate(r) for r in data["repositories"]
+            ],
+        )
+
     query = select(Repository)
 
     if status_filter:
@@ -151,6 +202,16 @@ async def get_repository(
     repo_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryResponse:
+    store = get_local_store()
+    if store is not None:
+        repo = await run_in_threadpool(store.get_repository, repo_id)
+        if not repo:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": "Repository not found", "repository_id": repo_id},
+            )
+        return RepositoryResponse.model_validate(repo)
+
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
     )
@@ -180,6 +241,27 @@ async def update_repository(
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryCreateResponse:
     ensure_repository_mutations_allowed()
+    store = get_local_store()
+    if store is not None:
+        repo = await run_in_threadpool(store.get_repository, repo_id)
+        if not repo:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": "Repository not found", "repository_id": repo_id},
+            )
+        job_id = None
+        message = "Repository up to date"
+        if payload.action == "reanalyze":
+            sync_result = await run_in_threadpool(store.sync_repo, repo_id, True)
+            repo = await run_in_threadpool(store.get_repository, repo_id)
+            message = sync_result.get("message", "Re-analysis completed")
+            job_id = sync_result.get("job_id")
+        return RepositoryCreateResponse(
+            **RepositoryResponse.model_validate(repo).model_dump(),
+            message=message,
+            job_id=job_id,
+        )
+
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
     )
@@ -228,6 +310,16 @@ async def delete_repository(
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryDeleteResponse:
     ensure_repository_mutations_allowed()
+    store = get_local_store()
+    if store is not None:
+        deleted = await run_in_threadpool(store.delete_repository, repo_id)
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": "Repository not found", "repository_id": repo_id},
+            )
+        return RepositoryDeleteResponse.model_validate(deleted)
+
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
     )

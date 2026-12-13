@@ -12,6 +12,7 @@ import importlib.util
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.database import get_db
@@ -26,6 +27,7 @@ from app.schemas.analysis import (
     RepositoryStatisticsResponse,
     UsageStatistics,
 )
+from app.services.local_store import get_local_store
 
 router = APIRouter(tags=["Analysis"])
 
@@ -81,6 +83,16 @@ async def get_statistics(
     repo_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> RepositoryStatisticsResponse:
+    store = get_local_store()
+    if store is not None:
+        stats = await run_in_threadpool(store.get_statistics, repo_id)
+        if not stats:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": "Repository not found", "repository_id": repo_id},
+            )
+        return RepositoryStatisticsResponse.model_validate(stats)
+
     # Verify repo exists
     result = await db.execute(
         select(Repository).where(Repository.id == repo_id)
@@ -158,22 +170,28 @@ async def get_statistics(
 async def health_check(
     db: AsyncSession = Depends(get_db),
 ) -> HealthResponse:
-    # Check database connectivity
-    db_status = "connected"
-    try:
-        await db.execute(select(sa_func.now()))
-    except Exception as exc:
-        import logging
-        logging.getLogger(__name__).error("Database health check failed: %s", exc)
-        db_status = "disconnected"
+    store = get_local_store()
+    if store is not None:
+        db_status = "local_sqlite"
+    else:
+        # Check database connectivity
+        db_status = "connected"
+        try:
+            await db.execute(select(sa_func.now()))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).error("Database health check failed: %s", exc)
+            db_status = "disconnected"
 
     return HealthResponse(
-        status="healthy" if db_status == "connected" else "degraded",
+        status="healthy" if db_status in ("connected", "local_sqlite") else "degraded",
         timestamp=datetime.now(timezone.utc),
         services={
             "database": db_status,
             "task_queue": (
-                "celery"
+                "local_sync"
+                if store is not None
+                else "celery"
                 if settings.USE_CELERY
                 else "local_background_tasks"
             ),
@@ -205,6 +223,7 @@ async def capabilities() -> dict:
         settings.GEMINI_API_KEY
         or (settings.USE_VERTEX_AI and settings.GCP_PROJECT)
     )
+    local_active = get_local_store() is not None
     return {
         "classic_rag": {
             "available": True,
@@ -219,6 +238,13 @@ async def capabilities() -> dict:
             "runtime_installed": adk_installed,
             "experimental": True,
         },
+        "workspace": {
+            "docs": True,
+            "architecture": True,
+            "exact_source": True,
+            "mcp": True,
+        },
+        "storage_mode": "local" if local_active else "postgres",
         "deployment": {
             "read_only": settings.DEMO_READ_ONLY,
         },
