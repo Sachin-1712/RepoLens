@@ -2,6 +2,14 @@
 # ║  RepoLens – Multi-stage Dockerfile                      ║
 # ╚══════════════════════════════════════════════════════════╝
 
+FROM node:20-slim AS web-builder
+
+WORKDIR /web
+COPY web/package.json ./
+RUN npm install --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
 FROM python:3.12-slim AS base
 
 # Prevent Python from buffering stdout/stderr
@@ -31,6 +39,7 @@ RUN useradd -m appuser \
 ARG REPOLENS_RELEASE=20260806_1
 LABEL org.opencontainers.image.revision=$REPOLENS_RELEASE
 COPY --chown=appuser:appuser . .
+COPY --from=web-builder --chown=appuser:appuser /web/dist /app/web/dist
 
 USER appuser
 

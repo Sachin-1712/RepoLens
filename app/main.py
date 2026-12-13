@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import repositories, questions, analysis, agent, workspace
+from app.api import repositories, questions, analysis, agent, workspace, wiki
 from app.config import settings
 from app.database import engine, Base
 from app.services.local_store import get_local_store
@@ -73,6 +73,9 @@ app.include_router(
 app.include_router(
     workspace.router, prefix="/api/v1", tags=["Workspace"]
 )
+app.include_router(
+    wiki.router, prefix="/api/v1", tags=["Wiki & Diagrams"]
+)
 
 
 # ── Root redirect to docs ────────────────────────────────
@@ -82,6 +85,9 @@ async def root():
 
 
 # ── Frontend UI (served at /ui) ──────────────────────────
-_frontend_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
-if _frontend_dir.is_dir():
-    app.mount("/ui", StaticFiles(directory=str(_frontend_dir), html=True), name="ui")
+_root_dir = pathlib.Path(__file__).resolve().parent.parent
+_web_dist_dir = _root_dir / "web" / "dist"
+_frontend_dir = _root_dir / "frontend"
+_ui_dir = _web_dist_dir if (_web_dist_dir / "index.html").is_file() else _frontend_dir
+if _ui_dir.is_dir():
+    app.mount("/ui", StaticFiles(directory=str(_ui_dir), html=True), name="ui")
