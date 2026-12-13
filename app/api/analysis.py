@@ -243,6 +243,10 @@ async def capabilities() -> dict:
             "architecture": True,
             "exact_source": True,
             "mcp": True,
+            "wiki": True,
+            "diagrams": True,
+            "diff": True,
+            "streaming_chat": True,
         },
         "storage_mode": "local" if local_active else "postgres",
         "deployment": {
