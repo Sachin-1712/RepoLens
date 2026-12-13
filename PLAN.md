@@ -1,88 +1,115 @@
-# RepoLens Production Deployment & Hardening Plan
+# RepoLens Elevation Plan — Evidence Workspace
 
-## Target End State
-- **Deployment Platform:** Google Cloud Run (stateless container, `min-instances: 0`, auto-scaling).
-- **Database / Vector Store:** Managed PostgreSQL with `pgvector` (e.g. Supabase / GCP Cloud SQL).
-- **LLM Provider:** Google Gemini API (`gemini-2.5-flash` or `gemini-1.5-flash`) via official SDK, replacing local Ollama dependency.
-- **Embeddings:** Lightweight CPU-friendly embedding model or hosted Google Embeddings API to keep container image minimal (< 500MB).
-- **Framing & Branding:** Clean product-grade RAG engine, removing all university coursework artifacts and viva references.
-- **Evaluation & Hardening:** 15–20 question benchmark across public repos with README metrics table, API key auth, rate limits, and ingestion repo size guards.
+Grounded in [AUDIT.md](AUDIT.md) and [RESEARCH.md](RESEARCH.md).
 
----
+## Diagnosis & Positioning
 
-## Task Matrix & Timeline
-
-### Weekend 1 — Cloud Run Deployment & Core Seam Refactoring
-
-| Phase | Task ID | Task Description | Acceptance Criterion | Est. Hours | Files Touched | Dependencies |
-|---|---|---|---|---|---|---|
-| **W1.1** | **CLEAN-01** | Scrub Coursework Artifacts & Rename Branding | All PDF files (`api-docs.pdf`, `technical-report.pdf`, etc.), PRDs, slides, `.tex` files deleted. `APP_NAME` updated to `RepoLens` in code and README. `.gitignore` updated. | 1.0 | `README.md`, `app/config.py`, `app/main.py`, `.gitignore`, `[DELETE] *.pdf`, `[DELETE] *.pptx`, `[DELETE] *.tex`, `[DELETE] CodeQuery_API_PRD.md`, `[DELETE] PRD.md`, `[DELETE] Phases.md`, `[DELETE] cw_brief.txt` | None |
-| **W1.2** | **LLM-01** | Replace Ollama with Hosted Gemini LLM Provider | Abstract `LLMProvider` interface created; `GeminiLLMProvider` implemented using `google-genai` / `google-generativeai`. Fallback error handled cleanly without corrupting DB state. | 2.5 | `[NEW] app/services/llm.py`, `app/services/qa_engine.py`, `app/config.py`, `app/api/questions.py`, `requirements.txt` | CLEAN-01 |
-| **W1.3** | **EMB-01** | Optimize Embedding Model & Container Footprint | Replace heavy `sentence-transformers` + `torch` PyTorch stack with lightweight `fastembed` or Google Embedding API to reduce Docker image size from ~3.5GB to <400MB. | 2.0 | `app/services/embedding.py`, `requirements.txt`, `Dockerfile` | CLEAN-01 |
-| **W1.4** | **DB-01** | Generate Alembic Migrations & Vector Indexing | Create explicit Alembic migration script for `repositories`, `code_chunks`, `questions`, `analysis_jobs` tables and HNSW vector index on `code_chunks.embedding`. Disable runtime `create_all`. | 2.0 | `alembic/versions/001_initial_schema.py`, `app/main.py`, `app/models/code_chunk.py` | EMB-01 |
-| **W1.5** | **OPS-01** | Production Dockerfile & Cloud Run Infrastructure Setup | Multi-stage production `Dockerfile` running as non-root without `--reload`. GCP project setup, Cloud Run service deployed with secrets injected via GCP Secret Manager / Environment Variables. | 3.5 | `Dockerfile`, `docker-compose.yml`, `.env.example` | LLM-01, EMB-01, DB-01 |
-| **W1.6** | **DEPLOY-01**| End-to-End Verification & Live URL Link | Ingest public repo on live Cloud Run deployment, query via live API endpoint, verify citation file/line numbers return accurately. Update README with live URL. | 1.5 | `README.md` | OPS-01 |
+- **Audit baseline (`ec6b639`)**: `ChunkingService` emitted overlapping class/method AST ranges, dropped module-level gaps, stripped leading indentation on first lines, and depended on naive vector chunk retrieval. Three tests in `tests/test_agent.py` failed without API keys because `RepoLensAgent._init_genai_client()` instantiated `genai.Client()` eagerly. No `commit_sha`, full `source_files` persistence, CI gate, or independent line-level accuracy eval existed.
+- **Competitive positioning (`RESEARCH.md`)**: Source links are table stakes across Code Wiki, DeepWiki, and Dosu. Where users still hesitate is cost of verification, silent scope omissions, and revision drift. RepoLens competes on **inspectable, reproducible evidence**: every claim links to verified 1-based line ranges at a pinned commit SHA, alongside transparent indexed scope, real AST module docs and import graphs, and a CI-enforced citation-accuracy regression gate.
 
 ---
 
-### Weekend 2 — Hardening, Quality & Benchmark Evaluation
+## Prioritized Milestones
 
-| Phase | Task ID | Task Description | Acceptance Criterion | Est. Hours | Files Touched | Dependencies |
-|---|---|---|---|---|---|---|
-| **W2.1** | **AUTH-01** | Enforce API Key Authentication Middleware | Mandatory API Key middleware / FastAPI dependency enforcing `X-API-Key` header when `API_KEY` setting is configured. Unauthenticated requests return `401 Unauthorized`. | 1.5 | `[NEW] app/api/deps.py`, `app/main.py`, `app/api/repositories.py`, `app/api/questions.py`, `app/api/analysis.py` | DEPLOY-01 |
-| **W2.2** | **GUARD-01**| Repo Ingestion Limits & Disk Guardrails | Enforce max repo size (e.g. 50MB / 500 files max) and repository timeout (60s) during cloning. Ensure `/tmp` clone directories are purged immediately on success or failure. | 2.0 | `app/services/ingestion.py`, `app/config.py`, `app/schemas/repository.py` | DEPLOY-01 |
-| **W2.3** | **RATE-01** | Basic Rate Limiting & Error Handling | Integrate `slowapi` or custom in-memory / redis-backed rate limiter (e.g., 20 Q&A requests/min per IP/key). Return clean `429 Too Many Requests`. | 1.5 | `app/main.py`, `app/api/questions.py`, `requirements.txt` | AUTH-01 |
-| **W2.4** | **TEST-01** | Fix & Expand Automated Test Suite | Mock LLM & Embedding calls in test suite; fix DB session fixtures; reach >85% test pass rate with `pytest tests/`. | 2.5 | `tests/conftest.py`, `tests/test_api.py`, `tests/test_qa_engine.py`, `tests/test_services.py` | AUTH-01, GUARD-01 |
-| **W2.5** | **EVAL-01** | Create 20-Question Quality & Latency Benchmark | Automated benchmark script executing 20 questions across 3 public repos (`octocat/Hello-World`, `pallets/flask`, `fastapi/fastapi`), measuring accuracy, groundedness, latency, and cost per query. | 3.5 | `[NEW] scripts/eval_benchmark.py`, `[NEW] eval/questions.json` | TEST-01 |
-| **W2.6** | **DOC-01**  | Final README & Benchmark Results Table | Professional README with Architecture Diagram, Live Demo URL, API Spec, Benchmark Results Table, and GCP Cloud Run setup instructions. | 1.5 | `README.md` | EVAL-01 |
-
----
-
-### Backlog (Explicitly Deferred — Non-Goals)
-- Multi-agent orchestrators (LangGraph / AutoGen / ADK).
-- Kubernetes / GKE deployments.
-- Full AST parsers for non-Python languages (Tree-sitter integration).
-- Custom UI rewrite (retain lightweight static `/ui` vanilla frontend).
-- Async Celery/Redis worker infra on Cloud Run (rely on FastAPI `BackgroundTasks` / internal async execution).
+| Milestone | Scope | Acceptance Criteria |
+| --- | --- | --- |
+| **M1: Evidence & Indexing Core** | Fix AST chunk offsets/indentation/POSIX paths; store `SourceFile` snapshots, `commit_sha`, `indexed_scope`, and `symbol_name`/`docstring`; add span verifier, hybrid AST-symbol + code-BM25 `EvidenceRetriever`, `BaselineChunkRetriever`, AST docs/import graph builder, hash-based incremental `reindexer`, and zero-Docker SQLite `LocalWorkspaceStore`; fix uncredentialed `RepoLensAgent` client init and `test_qa_engine.py`. | Existing 30 tests pass without cloud credentials; new unit tests verify chunk offsets, span slicing, architecture imports, incremental diffs, and local workspace indexing/Q&A. |
+| **M2: Citation-Accuracy Eval & CI Gate** | Build 60-question benchmark across 3 pinned public repos (`psf/requests` @ `v2.32.3`, `pallets/flask` @ `3.1.0`, `pallets/click` @ `8.1.8`) with AST-verified ground-truth spans; implement `eval/verify_dataset.py`, `eval/metrics.py`, `eval/run_eval.py` (Baseline vs EvidenceRetriever), and `.github/workflows/ci.yml`. | Dataset passes AST/anchor verification; eval runs deterministically offline and fails CI if `File@1`, `Span-Hit@1`, or `Citation Validity` regresses below thresholds. |
+| **M3: Workspace API, Incremental Sync & MCP** | Expose `/api/v1/repositories/{id}/{docs,architecture,files,files/content,sync}` backed by Postgres or `LocalWorkspaceStore`; add dependency-free stdio JSON-RPC 2.0 MCP server (`app/mcp_server.py`) and one-command local launcher (`scripts/run_local_demo.py`). | API endpoints return verified lines/docs/architecture and enforce path-traversal & read-only protections; MCP client tools pass end-to-end tests. |
+| **M4: Self-Contained Evidence Studio UI** | Replace multi-page CDN-dependent UI with a fast, zero-CDN, accessible split-pane workspace (`Docs`, `Architecture` interactive SVG dependency graph, `Ask` + exact-line `Source Inspector` with commit SHA badge, indexed scope bar, and copyable citations). | `node --check frontend/app.js` passes; Playwright + headless Chrome verifies repo switching, docs citation inspection, interactive architecture graph, and Q&A evidence flow with zero page/console errors. |
+| **M5: Integration, Docs & Pull Request** | Wire workspace router, schema fields, and `LocalWorkspaceStore` into `app/main.py` and existing routers; run full test suite and real eval; write honest `README.md` with measured metrics, positioning, and limitations; push `feat/evidence-workspace` and open PR. | All tests, eval gate, and UI checks pass after final edits; `README.md` reports only observed metrics; PR opened against `main`. |
 
 ---
 
-## Risk Table & Mitigations
+## Frozen Interface Contracts (Wave 1 Parallel Workstreams)
 
-| Risk | Impact | Likelihood | Mitigation Strategy |
-|---|---|---|---|
-| **PyTorch / Sentence-Transformers Container Bloat (>3GB)** | High (Slow Cloud Run deployment, high cold start latency ~15s+) | High | Replace PyTorch `sentence-transformers` with `fastembed` (ONNX runtime, ~150MB) or Google Gemini Embedding API (`text-embedding-004`). Reduces image size to <400MB. |
-| **Cloud Run Cold Start Model Download Delay** | High (Requests time out during cold starts) | High | Pre-download model weights during Docker build step or use Google Gemini hosted embeddings API so zero model weights are loaded locally. |
-| **GCP Credit Burn / Unbounded Cloud Run Costs** | High (Potential surprise GCP bill) | Low | Set Cloud Run `min-instances: 0`, `max-instances: 3`, max concurrency 80. Set GCP billing alerts at $10 / ₹1,000 threshold. |
-| **Cloud Run 60-Second Ingestion Timeout** | Medium (Cloning/embedding large repos times out HTTP request) | Medium | Strict repo size limits (max 50MB, max 500 files). Ingestion executed asynchronously in background task while API returns `202 Accepted`. |
-| **DB Vector Query Latency on Unindexed Tables** | Medium (Slow RAG retrieval as code chunk count grows) | High | Add explicit HNSW index (`USING hnsw (embedding vector_cosine_ops)`) in Alembic migration for `code_chunks.embedding`. |
-| **503 LLM Error DB Pollution** | Low (Failed LLM calls leave corrupted Question records in DB) | High | Move DB `commit()` until after LLM call succeeds. If LLM fails, rollback session and return clean HTTP 503 error without creating orphan records. |
+### 1. Chunking & Evidence (`app/services/chunking.py`, `app/services/evidence.py`)
 
----
+```python
+@dataclass
+class CodeChunkData:
+    file_path: str          # POSIX forward slashes relative to repo_root
+    chunk_text: str         # Exact original indentation preserved
+    chunk_type: str         # "function" | "class" | "block"
+    line_start: int         # 1-indexed inclusive (includes decorators for Python defs/classes)
+    line_end: int           # 1-indexed inclusive
+    language: str
+    symbol_name: Optional[str] = None     # e.g. "Session.request"
+    parent_symbol: Optional[str] = None   # e.g. "Session"
+    signature: Optional[str] = None       # e.g. "def request(self, method, url, ...):"
+    docstring: Optional[str] = None
 
-## Architectural Decision Log
+@dataclass
+class VerifiedCitation:
+    file_path: str
+    line_start: int
+    line_end: int
+    commit_sha: Optional[str] = None
+    symbol_name: Optional[str] = None
+    verified: bool = True
+    evidence_type: str = "verified_span"   # "verified_span" | "retrieval_candidate"
+    relevance_score: float = 1.0
+    snippet: str = ""
+```
 
-1. **Decision: Replace Local Ollama with Hosted Gemini API (`gemini-2.5-flash`)**
-   - *Alternative Considered:* Hosting Ollama on a GPU VM or Cloud Run container.
-   - *Rationale:* Running Ollama in GCP requires an always-on GPU VM (~$50+/month) or heavy container RAM (>8GB), destroying `min-instances: 0` serverless economics. Gemini API is fast (~300ms latency), extremely cheap ($0.075 / 1M input tokens), and fits directly into GCP credit setup.
+- `ChunkingService.chunk_content(rel_path: str, content: str, language: str) -> List[CodeChunkData]`
+- `slice_source_lines(source_content: str, start_line: int = 1, end_line: Optional[int] = None, max_lines: int = 400) -> Dict[str, Any]`
+  returns `{"total_lines": int, "start_line": int, "end_line": int, "lines": [{"line_number": int, "text": str}], "content": str}`
+- `verify_citation_span(source_content: Optional[str], file_path: str, line_start: int, line_end: int, commit_sha: Optional[str] = None, symbol_name: Optional[str] = None, relevance_score: float = 1.0, max_snippet_chars: int = 500) -> VerifiedCitation`
 
-2. **Decision: Replace PyTorch Sentence-Transformers with FastEmbed or Gemini Embeddings**
-   - *Alternative Considered:* Keeping `sentence-transformers` with PyTorch CPU image.
-   - *Rationale:* PyTorch adds >2.5GB to the Docker image, inflating Cloud Run container download times and cold start latencies. `fastembed` uses ONNX Runtime (C++ backend, zero PyTorch dependency) with the exact same `all-MiniLM-L6-v2` model weights, bringing image size down to ~350MB.
+### 2. Retrieval (`app/services/retrieval.py`)
 
-3. **Decision: Managed PostgreSQL + pgvector (Supabase / Cloud SQL) over Embedded Vector DB**
-   - *Alternative Considered:* ChromaDB or Qdrant in container.
-   - *Rationale:* Stateless Cloud Run containers cannot persist vector data locally. PostgreSQL with `pgvector` allows unified relational and vector queries in a single database managed instance.
+```python
+@dataclass
+class RetrievalCandidate:
+    file_path: str
+    line_start: int
+    line_end: int
+    score: float
+    chunk_type: str = "block"
+    symbol_name: Optional[str] = None
+    parent_symbol: Optional[str] = None
+    signature: Optional[str] = None
+    docstring: Optional[str] = None
+    snippet: str = ""
+    language: str = "unknown"
+    verified: bool = True
+    evidence_type: str = "verified_span"
+```
 
-4. **Decision: FastAPI `BackgroundTasks` over Celery + Redis for Ingestion**
-   - *Alternative Considered:* Maintaining Celery worker + Redis service on Cloud Run.
-   - *Rationale:* Provisioning Redis and separate Celery worker containers on Cloud Run introduces unnecessary infrastructure complexity and idle cost. FastAPI's native `BackgroundTasks` runs background ingestion asynchronously within the app container.
+- `BaselineChunkRetriever.from_directory(repo_path: str | Path) -> BaselineChunkRetriever` with `.search(query: str, top_k: int = 5) -> List[RetrievalCandidate]`
+- `EvidenceRetriever.from_directory(repo_path: str | Path, use_embeddings: bool = False) -> EvidenceRetriever` with `.search(query: str, top_k: int = 5) -> List[RetrievalCandidate]`
 
----
+### 3. Docs, Architecture & Incremental Sync (`app/services/architecture.py`, `app/services/reindexer.py`)
 
-## Open Questions & Assumptions
+- `build_repository_docs(source_files: Dict[str, str], commit_sha: Optional[str] = None, skipped_files: int = 0, languages: Optional[Dict[str, Any]] = None) -> Dict[str, Any]`
+- `build_architecture_graph(source_files: Dict[str, str], commit_sha: Optional[str] = None) -> Dict[str, Any]`
+- `compute_file_sha256(content: str) -> str`, `diff_file_hashes(existing: Dict[str, str], current: Dict[str, str]) -> FileDiff`, `needs_reindex(stored_sha: Optional[str], head_sha: Optional[str], force: bool = False) -> bool`
 
-1. **GCP Database Hosting:** Will database be hosted on a free-tier Supabase PostgreSQL instance (with `pgvector` enabled out of the box) or GCP Cloud SQL PostgreSQL?
-   - *Assumption:* Supabase Free Tier or GCP Cloud SQL trial tier will be used to host Postgres + `pgvector`.
-2. **Embeddings Preference:** Hosted Google `text-embedding-004` (requires external API call) vs local `fastembed` ONNX `all-MiniLM-L6-v2` (runs in-process, zero API cost)?
-   - *Assumption:* `fastembed` is preferred to avoid additional external embedding API latency/quota dependency while keeping Docker image minimal.
+### 4. Local Workspace Store (`app/services/local_store.py`)
+
+`LocalWorkspaceStore(db_path)` and `get_local_store() -> Optional[LocalWorkspaceStore]` (active only when `settings.ENABLE_LOCAL_STORE` is true):
+- `index_local_repo(repo_path, name=None, repo_url=None, branch="main", use_embeddings=False) -> dict`
+- `sync_repo(repo_id: int, force: bool = False) -> dict`
+- `list_repositories(status_filter=None, search=None, limit=20, offset=0) -> dict`
+- `get_repository(repo_id: int) -> Optional[dict]`
+- `delete_repository(repo_id: int) -> Optional[dict]`
+- `get_source_files(repo_id: int) -> List[dict]`
+- `get_file_content(repo_id: int, file_path: str, start_line: int = 1, end_line: Optional[int] = None) -> Optional[dict]`
+- `get_chunks(repo_id: int) -> List[dict]`
+- `get_docs(repo_id: int) -> Optional[dict]`
+- `get_architecture(repo_id: int) -> Optional[dict]`
+- `search_code(repo_id: int, query: str, top_k: int = 5) -> Optional[dict]`
+- `answer_question(repo_id: int, question: str, top_k: int = 5) -> Optional[dict]`
+- `list_questions(repo_id: int, limit: int = 20, offset: int = 0) -> dict`
+- `get_question(question_id: int) -> Optional[dict]`
+- `delete_question(question_id: int) -> Optional[dict]`
+- `get_statistics(repo_id: int) -> Optional[dict]`
+
+### 5. Workspace REST API (`/api/v1/repositories/{repo_id}/...`)
+
+- `GET /docs` -> `{repository_id, repository_name, commit_sha, indexed_scope, modules: [{file_path, language, line_count, module_docstring, symbols: [{name, qualified_name, kind, signature, docstring, line_start, line_end, parent_symbol}]}]}`
+- `GET /architecture` -> `{repository_id, repository_name, commit_sha, nodes: [{id, label, group, language, line_count, symbol_count, in_degree, out_degree}], edges: [{source, target, line_number, statement}], summary: {node_count, edge_count, groups}}`
+- `GET /files` -> `{repository_id, commit_sha, total_files, files: [{file_path, language, line_count, symbol_count, sha256}]}`
+- `GET /files/content?path=...&start_line=1&end_line=...` -> `{repository_id, file_path, language, commit_sha, total_lines, start_line, end_line, lines: [{line_number, text}], symbols: [...], verified: bool}`
+- `POST /sync?force=false` -> `{repository_id, status, commit_sha, previous_commit_sha, changed_files, added_files, deleted_files, unchanged_files, reindexed, message, job_id}`
