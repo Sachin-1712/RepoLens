@@ -129,27 +129,44 @@ class IngestionService:
     IGNORED_DIRS = {
         ".git", "node_modules", "__pycache__", "venv", ".venv",
         "dist", "build", ".next", ".tox", "env", ".eggs",
+        ".cache", ".mypy_cache", ".pytest_cache",
     }
 
     @classmethod
     def discover_code_files(cls, repo_path: str) -> list[Path]:
         """Walk the repo and return paths of supported source files."""
+        return cls.discover_with_scope(repo_path)[0]
+
+    @classmethod
+    def discover_with_scope(cls, repo_path: str) -> tuple[list[Path], int]:
+        """
+        Return supported source files and how many other files were left out.
+
+        Files inside IGNORED_DIRS are dependencies or build output and are not
+        counted as skipped.
+        """
         code_files: list[Path] = []
+        skipped_files = 0
         total_source_bytes = 0
         root = Path(repo_path)
 
         for dirpath, dirnames, filenames in os.walk(root):
             # Prune ignored directories in-place
-            dirnames[:] = [
+            dirnames[:] = sorted(
                 d for d in dirnames if d not in cls.IGNORED_DIRS
-            ]
+            )
 
-            for fname in filenames:
+            for fname in sorted(filenames):
                 fpath = Path(dirpath) / fname
+                if fpath.is_symlink():
+                    # A link can point outside the repository.
+                    skipped_files += 1
+                    continue
                 if fpath.suffix in cls.SUPPORTED_EXTENSIONS or fpath.name.upper().startswith("README"):
                     try:
                         file_size = fpath.stat().st_size
                     except OSError:
+                        skipped_files += 1
                         continue
                     if file_size > settings.MAX_FILE_BYTES:
                         logger.info(
@@ -157,6 +174,7 @@ class IngestionService:
                             fpath,
                             file_size,
                         )
+                        skipped_files += 1
                         continue
                     total_source_bytes += file_size
                     if total_source_bytes > settings.MAX_TOTAL_SOURCE_BYTES:
@@ -170,11 +188,27 @@ class IngestionService:
                             "Repository exceeds the configured file limit "
                             f"of {settings.MAX_REPOSITORY_FILES} files."
                         )
+                else:
+                    skipped_files += 1
 
         logger.info(
-            "Discovered %d code files in %s", len(code_files), repo_path
+            "Discovered %d code files in %s (%d skipped)",
+            len(code_files),
+            repo_path,
+            skipped_files,
         )
-        return code_files
+        return code_files, skipped_files
+
+    # ── Revision ─────────────────────────────────────────
+
+    @staticmethod
+    def get_head_commit_sha(repo_path: str) -> Optional[str]:
+        """Return the checked-out commit, or None outside a Git repository."""
+        try:
+            with git.Repo(repo_path) as repository:
+                return repository.head.commit.hexsha
+        except (git.GitError, OSError, ValueError):
+            return None
 
     # ── Read file content ────────────────────────────────
 

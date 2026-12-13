@@ -11,9 +11,9 @@ from google.genai import types
 from google.adk.agents import RunConfig
 from google.adk.runners import InMemoryRunner
 
-from app.config import settings
-from app.agents.repolens_agent import RepoLensAgent, AGENT_INSTRUCTIONS
+from app.agents.repolens_agent import RepoLensAgent
 from app.agents.tools import RepoLensToolSet
+from app.services.evidence import normalize_repo_path
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +161,10 @@ class RepoLensAgentRunner:
                 "to answer this question."
             )
 
-        self._extract_text_citations(answer_text, citations_found)
+        # A range the model wrote is only a citation if a tool actually read it.
+        stated: List[Dict[str, Any]] = []
+        self._extract_text_citations(answer_text, stated)
+        citations_found.extend(self._supported_citations(stated, citations_found))
         return {"answer": answer_text}
 
     @staticmethod
@@ -179,16 +182,36 @@ class RepoLensAgentRunner:
         for candidate in candidates:
             if not isinstance(candidate, dict) or not candidate.get("file_path"):
                 continue
+            # Search results use line_start/line_end; read_file_range uses
+            # start_line/end_line.
+            start = candidate.get("line_start", candidate.get("start_line"))
+            end = candidate.get("line_end", candidate.get("end_line", start))
             citations.append(
                 {
                     "file_path": candidate["file_path"],
-                    "start_line": candidate.get("line_start", 1),
-                    "end_line": candidate.get(
-                        "line_end",
-                        candidate.get("line_start", 1),
-                    ),
+                    "start_line": start,
+                    "end_line": end,
                 }
             )
+
+    @staticmethod
+    def _supported_citations(
+        stated: List[Dict[str, Any]], evidence: List[Dict[str, Any]]
+    ) -> List[Dict[str, Any]]:
+        """Keep stated ranges that lie within a range returned by a tool."""
+        supported = []
+        for citation in stated:
+            path = normalize_repo_path(citation["file_path"])
+            for item in RepoLensAgentRunner._deduplicate_citations(evidence):
+                source = item["file_path"]
+                if (
+                    (source == path or source.endswith(f"/{path}"))
+                    and item["start_line"] <= citation["start_line"]
+                    and citation["end_line"] <= item["end_line"]
+                ):
+                    supported.append({**citation, "file_path": source})
+                    break
+        return supported
 
     @staticmethod
     def _extract_text_citations(text_content: str, citations: List[Dict[str, Any]]) -> None:
@@ -205,16 +228,15 @@ class RepoLensAgentRunner:
 
     @staticmethod
     def _deduplicate_citations(citations: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Deduplicate citations by (file_path, start_line, end_line)."""
-        seen = set()
-        unique = []
-        for c in citations:
-            key = (c["file_path"], c.get("start_line", 1), c.get("end_line", 1))
-            if key not in seen:
-                seen.add(key)
-                unique.append({
-                    "file_path": c["file_path"],
-                    "start_line": c.get("start_line", 1),
-                    "end_line": c.get("end_line", 1),
-                })
-        return unique
+        """Drop impossible ranges and repeats of (file_path, start_line, end_line)."""
+        unique: Dict[tuple, Dict[str, Any]] = {}
+        for citation in citations:
+            path = normalize_repo_path(citation["file_path"])
+            start, end = citation.get("start_line"), citation.get("end_line")
+            if not (isinstance(start, int) and isinstance(end, int) and 1 <= start <= end):
+                continue
+            unique.setdefault(
+                (path, start, end),
+                {"file_path": path, "start_line": start, "end_line": end},
+            )
+        return list(unique.values())

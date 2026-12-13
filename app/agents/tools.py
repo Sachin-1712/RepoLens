@@ -9,17 +9,23 @@ Every tool:
 - Handles domain errors cleanly and logs unexpected exceptions with a trace_id
 """
 
+import asyncio
 import logging
-import os
+import re
 import uuid
-from pathlib import Path
-from typing import Any, Dict, List, Optional
-from sqlalchemy import select, text
+from pathlib import Path, PureWindowsPath
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
-from app.models.code_chunk import CodeChunk
 from app.services.embedding import EmbeddingService
+from app.services.evidence import (
+    normalize_repo_path,
+    slice_source_lines,
+    split_source_lines,
+)
+from app.services.ingestion import IngestionService
+from app.services.local_store import get_local_store
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +49,9 @@ class RepoLensToolSet:
     ):
         self.db = db
         self.repository_id = repository_id
-        self.clone_dir = clone_dir or settings.CLONE_DIR
+        # Only an explicit checkout of this repository is readable. CLONE_DIR is
+        # shared, so falling back to it would expose other repositories.
+        self.clone_dir = clone_dir
         self.trace_id = trace_id or str(uuid.uuid4())
 
     def get_tools(self) -> List[Any]:
@@ -65,7 +73,7 @@ class RepoLensToolSet:
         try:
             sql = text(
                 """
-                SELECT file_path, language, COUNT(*) as chunk_count, SUM(line_end - line_start + 1) as approx_lines
+                SELECT file_path, language, COUNT(*) as chunk_count, MAX(line_end) as approx_lines
                 FROM code_chunks
                 WHERE repository_id = :repo_id
                 GROUP BY file_path, language
@@ -290,97 +298,42 @@ class RepoLensToolSet:
                     "message": f"end_line ({end_line}) cannot be less than start_line ({start_line}).",
                 }
 
-            requested_range = end_line - start_line + 1
-            if requested_range > MAX_READ_LINES:
-                end_line = start_line + MAX_READ_LINES - 1
-
-            # Path validation & canonical resolution (Security directive)
-            clean_rel_path = file_path.strip().lstrip("/\\")
-
-            # Immediate path traversal security check
-            if ".." in clean_rel_path or os.path.isabs(file_path):
+            # Path validation (Security directive)
+            parsed = PureWindowsPath(file_path.strip())  # also understands POSIX paths
+            if not parsed.parts or parsed.anchor or ".." in parsed.parts:
                 return {
                     "status": "error",
                     "error_type": "domain_error",
                     "message": "Invalid file path: path escapes repository root or contains path traversal.",
                 }
+            clean_rel_path = normalize_repo_path(file_path.strip())
 
-            # First, check if clone dir exists and contains the file
-            content_lines = None
-            if self.clone_dir and os.path.exists(self.clone_dir):
-                base_path = Path(self.clone_dir).resolve()
-                target_path = (base_path / clean_rel_path)
+            # The indexed snapshot is what citations refer to, so it comes first.
+            source = await self._read_indexed_source(clean_rel_path)
+            if source is None:
+                source = self._read_cloned_source(clean_rel_path)
+            if source is None:
+                source = await self._read_chunked_source(clean_rel_path)
+            if source is None:
+                return {
+                    "status": "error",
+                    "error_type": "domain_error",
+                    "message": f"File '{file_path}' not found in repository index.",
+                }
 
-                # Canonical path security check
-                try:
-                    resolved_target = target_path.resolve()
-                except Exception:
-                    resolved_target = None
-
-                if (
-                    resolved_target is None
-                    or not str(resolved_target).startswith(str(base_path))
-                    or target_path.is_symlink()
-                ):
-                    return {
-                        "status": "error",
-                        "error_type": "domain_error",
-                        "message": "Invalid file path: path escapes repository root or contains invalid symlinks.",
-                    }
-
-                if resolved_target.is_file():
-                    try:
-                        all_lines = resolved_target.read_text(
-                            encoding="utf-8", errors="ignore"
-                        ).splitlines()
-                        content_lines = all_lines[start_line - 1 : end_line]
-                    except Exception as err:
-                        logger.warning("Could not read file on disk: %s", err)
-
-            # Fallback to reconstructing lines from database code_chunks
-            if content_lines is None:
-                sql = text(
-                    """
-                    SELECT chunk_text, line_start, line_end
-                    FROM code_chunks
-                    WHERE repository_id = :repo_id
-                      AND (file_path = :path OR file_path LIKE :rel_path)
-                    ORDER BY line_start ASC
-                    """
-                )
-                result = await self.db.execute(
-                    sql,
-                    {
-                        "repo_id": self.repository_id,
-                        "path": clean_rel_path,
-                        "rel_path": f"%{clean_rel_path}",
-                    },
-                )
-                chunks = result.fetchall()
-
-                if not chunks:
-                    return {
-                        "status": "error",
-                        "error_type": "domain_error",
-                        "message": f"File '{file_path}' not found in repository index.",
-                    }
-
-                # Combine chunk snippets
-                db_lines = []
-                for c in chunks:
-                    db_lines.extend(c.chunk_text.splitlines())
-
-                content_lines = db_lines[start_line - 1 : end_line]
-
-            content_text = "\n".join(content_lines)
-
+            resolved_path, content, verified = source
+            span = slice_source_lines(
+                content, start_line, end_line, max_lines=MAX_READ_LINES
+            )
             return {
                 "status": "success",
-                "file_path": clean_rel_path,
-                "start_line": start_line,
-                "end_line": start_line + len(content_lines) - 1,
-                "lines_returned": len(content_lines),
-                "content": content_text,
+                "file_path": resolved_path,
+                "start_line": span["start_line"],
+                "end_line": span["end_line"],
+                "total_lines": span["total_lines"],
+                "lines_returned": len(span["lines"]),
+                "verified": verified and bool(span["lines"]),
+                "content": span["content"],
             }
         except Exception as exc:
             logger.error(
@@ -395,3 +348,91 @@ class RepoLensToolSet:
                 "message": f"Read file failed (trace_id={self.trace_id})",
                 "trace_id": self.trace_id,
             }
+
+    # ── Source lookup for read_file_range ────────────────
+    #
+    # Each returns (file path, content, verified) or None. "Verified" means the
+    # content is the complete file, so its line numbers can be cited.
+
+    async def _read_indexed_source(self, path: str) -> Optional[Tuple[str, str, bool]]:
+        """Read the stored snapshot from the local store or the source_files table."""
+        store = get_local_store()
+        if store is not None:
+            files = {
+                row["file_path"]: row["content"]
+                for row in await asyncio.to_thread(
+                    store.get_source_files, self.repository_id
+                )
+            }
+        else:
+            result = await self.db.execute(
+                text(
+                    """
+                    SELECT file_path, content
+                    FROM source_files
+                    WHERE repository_id = :repo_id
+                      AND (file_path = :path OR file_path LIKE :suffix ESCAPE '!')
+                    """
+                ),
+                self._path_parameters(path),
+            )
+            files = {row.file_path: row.content for row in result.fetchall()}
+        match = self._match_path(path, files)
+        return (match, files[match], True) if match else None
+
+    def _read_cloned_source(self, path: str) -> Optional[Tuple[str, str, bool]]:
+        """Read from a checkout, when this toolset was given one."""
+        if not self.clone_dir:
+            return None
+        base_path = Path(self.clone_dir).resolve()
+        target = base_path / path
+        if not target.is_file() or not target.resolve().is_relative_to(base_path):
+            return None
+        content = IngestionService.read_file_safe(target)
+        return None if content is None else (path, content, True)
+
+    async def _read_chunked_source(self, path: str) -> Optional[Tuple[str, str, bool]]:
+        """
+        Rebuild a file from its chunks, for indexes that predate source_files.
+
+        Chunks are placed at their recorded lines; lines no chunk covers are blank.
+        """
+        result = await self.db.execute(
+            text(
+                """
+                SELECT file_path, chunk_text, line_start, line_end
+                FROM code_chunks
+                WHERE repository_id = :repo_id
+                  AND (file_path = :path OR file_path LIKE :suffix ESCAPE '!')
+                ORDER BY line_start ASC
+                """
+            ),
+            self._path_parameters(path),
+        )
+        rows = result.fetchall()
+        match = self._match_path(path, {row.file_path for row in rows})
+        if match is None:
+            return None
+        lines: Dict[int, str] = {}
+        for row in rows:
+            if row.file_path == match:
+                for number, line in enumerate(
+                    split_source_lines(row.chunk_text), row.line_start or 1
+                ):
+                    lines.setdefault(number, line)
+        content = "\n".join(
+            lines.get(number, "") for number in range(1, max(lines, default=0) + 1)
+        )
+        return match, content, False
+
+    def _path_parameters(self, path: str) -> Dict[str, Any]:
+        escaped = re.sub(r"([!%_])", r"!\1", path)
+        return {"repo_id": self.repository_id, "path": path, "suffix": f"%/{escaped}"}
+
+    @staticmethod
+    def _match_path(path: str, candidates: Iterable[str]) -> Optional[str]:
+        """Accept an exact path, or a partial one that identifies a single file."""
+        if path in candidates:
+            return path
+        matches = [item for item in candidates if item.endswith(f"/{path}")]
+        return matches[0] if len(matches) == 1 else None

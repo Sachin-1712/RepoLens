@@ -28,7 +28,9 @@ class CodeChunk(Base):
     chunk_text = Column(Text, nullable=False)
     chunk_type = Column(
         String(50), nullable=True
-    )  # function | class | import | block
+    )  # function | class | block
+    symbol_name = Column(Text, nullable=True)  # qualified, e.g. Session.request
+    docstring = Column(Text, nullable=True)
     line_start = Column(Integer, nullable=True)
     line_end = Column(Integer, nullable=True)
     language = Column(String(50), nullable=True)

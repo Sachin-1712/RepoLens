@@ -4,15 +4,14 @@ Celery background task: full repository analysis pipeline.
 Steps:
   1. Clone the repository
   2. Discover code files
-  3. Parse & chunk each file
+  3. Diff against the stored snapshot; parse & chunk added or modified files
   4. Generate vector embeddings
-  5. Store chunks + embeddings in PostgreSQL
+  5. Store source files, chunks + embeddings in PostgreSQL
   6. Update repository status → ready
 """
 
 import logging
 import socket
-from collections import defaultdict
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -46,7 +45,11 @@ if "@db:" in sync_db_url:
     except socket.gaierror:
         sync_db_url = sync_db_url.replace("@db:", "@localhost:")
 
-sync_engine = create_engine(sync_db_url, echo=False)
+# Name the installed driver: SQLAlchemy 2.1 made psycopg 3 the default for
+# plain postgresql:// URLs.
+sync_engine = create_engine(
+    sync_db_url.replace("postgresql://", "postgresql+psycopg2://", 1), echo=False
+)
 SyncSessionLocal = sessionmaker(bind=sync_engine, expire_on_commit=False)
 
 
@@ -57,9 +60,13 @@ def analyze_repository_task(self, repo_id: int) -> dict:
     from app.models.repository import Repository
     from app.models.code_chunk import CodeChunk
     from app.models.analysis_job import AnalysisJob
+    from app.models.source_file import SourceFile
+    from app.services.architecture import build_indexed_scope
     from app.services.ingestion import IngestionService
     from app.services.chunking import ChunkingService
     from app.services.embedding import EmbeddingService
+    from app.services.evidence import split_source_lines
+    from app.services.reindexer import compute_file_sha256, diff_file_hashes
     from pathlib import Path
 
     db: Session = SyncSessionLocal()
@@ -96,6 +103,7 @@ def analyze_repository_task(self, repo_id: int) -> dict:
             repo.repo_url, repo.branch
         )
         repo_root = Path(clone_dir)
+        commit_sha = IngestionService.get_head_commit_sha(clone_dir)
 
         # ── Step 2: Discover files ───────────────────────
         if settings.USE_CELERY and self.request.id:
@@ -106,7 +114,14 @@ def analyze_repository_task(self, repo_id: int) -> dict:
         job.progress_percentage = 20
         db.commit()
 
-        code_files = IngestionService.discover_code_files(clone_dir)
+        code_files, skipped_files = IngestionService.discover_with_scope(clone_dir)
+        sources: dict[str, str] = {}
+        for fpath in code_files:
+            content = IngestionService.read_file_safe(fpath)
+            if content is None:
+                skipped_files += 1
+            else:
+                sources[fpath.relative_to(repo_root).as_posix()] = content
 
         # ── Step 3: Chunk ────────────────────────────────
         if settings.USE_CELERY and self.request.id:
@@ -117,12 +132,29 @@ def analyze_repository_task(self, repo_id: int) -> dict:
         job.progress_percentage = 40
         db.commit()
 
-        all_chunks = []
-        for fpath in code_files:
-            chunks = ChunkingService.chunk_file(fpath, repo_root)
-            all_chunks.extend(chunks)
+        stored_hashes = {
+            row.file_path: row.sha256
+            for row in db.query(SourceFile.file_path, SourceFile.sha256).filter(
+                SourceFile.repository_id == repo_id
+            )
+        }
+        current_hashes = {
+            path: compute_file_sha256(content) for path, content in sources.items()
+        }
+        diff = diff_file_hashes(stored_hashes, current_hashes)
+        fresh_paths = diff.added + diff.modified
 
-        logger.info("Total chunks: %d", len(all_chunks))
+        all_chunks = []
+        for path in fresh_paths:
+            all_chunks.extend(ChunkingService.chunk_content(
+                path, sources[path], ChunkingService.detect_language(path)
+            ))
+
+        logger.info(
+            "Files: %d added, %d modified, %d deleted, %d unchanged; new chunks: %d",
+            len(diff.added), len(diff.modified), len(diff.deleted),
+            len(diff.unchanged), len(all_chunks),
+        )
 
         # ── Step 4: Embed ────────────────────────────────
         if settings.USE_CELERY and self.request.id:
@@ -145,10 +177,28 @@ def analyze_repository_task(self, repo_id: int) -> dict:
         job.progress_percentage = 85
         db.commit()
 
-        # Re-analysis replaces the old index atomically instead of duplicating chunks.
-        db.query(CodeChunk).filter(CodeChunk.repository_id == repo_id).delete(
-            synchronize_session=False
-        )
+        # Re-analysis replaces the rows of changed files in one transaction, and
+        # keeps the chunks and embeddings of unchanged ones.
+        stale_chunks = db.query(CodeChunk).filter(CodeChunk.repository_id == repo_id)
+        if stored_hashes:
+            stale_paths = diff.modified + diff.deleted
+            stale_chunks = stale_chunks.filter(CodeChunk.file_path.in_(stale_paths))
+            db.query(SourceFile).filter(
+                SourceFile.repository_id == repo_id,
+                SourceFile.file_path.in_(stale_paths),
+            ).delete(synchronize_session=False)
+        # Without a stored snapshot every chunk predates it and must go.
+        stale_chunks.delete(synchronize_session=False)
+
+        for path in fresh_paths:
+            db.add(SourceFile(
+                repository_id=repo_id,
+                file_path=path,
+                content=sources[path],
+                sha256=current_hashes[path],
+                line_count=len(split_source_lines(sources[path])),
+                language=ChunkingService.detect_language(path),
+            ))
 
         for chunk_data, emb in zip(all_chunks, embeddings):
             db_chunk = CodeChunk(
@@ -159,41 +209,20 @@ def analyze_repository_task(self, repo_id: int) -> dict:
                 line_start=chunk_data.line_start,
                 line_end=chunk_data.line_end,
                 language=chunk_data.language,
+                symbol_name=chunk_data.symbol_name,
+                docstring=chunk_data.docstring,
                 embedding=emb,
             )
             db.add(db_chunk)
 
         # ── Step 6: Finalise ─────────────────────────────
         repo.status = "ready"
-        repo.total_files = len(code_files)
-        language_stats = defaultdict(lambda: {"files": 0, "lines": 0})
-        total_lines = 0
-        for source_file in code_files:
-            try:
-                line_count = len(
-                    source_file.read_text(encoding="utf-8", errors="ignore").splitlines()
-                )
-            except OSError:
-                line_count = 0
-            language = ChunkingService.EXTENSION_LANG_MAP.get(
-                source_file.suffix.lower(),
-                "markdown" if source_file.name.upper().startswith("README") else "text",
-            )
-            language_stats[language]["files"] += 1
-            language_stats[language]["lines"] += line_count
-            total_lines += line_count
-
-        repo.total_lines = total_lines
-        repo.languages = {
-            language: {
-                **values,
-                "percentage": round(
-                    (values["lines"] / total_lines * 100) if total_lines else 0,
-                    1,
-                ),
-            }
-            for language, values in language_stats.items()
-        }
+        scope = build_indexed_scope(sources, skipped_files)
+        repo.total_files = scope["indexed_files"]
+        repo.total_lines = scope["total_lines"]
+        repo.languages = scope["languages"]
+        repo.indexed_scope = scope
+        repo.commit_sha = commit_sha
         repo.analyzed_at = datetime.now(timezone.utc)
 
         job.status = "completed"

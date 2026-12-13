@@ -9,13 +9,20 @@ from alembic import context
 
 # Import our models so Alembic can detect them
 from app.database import Base
-from app.models import Repository, CodeChunk, Question, AnalysisJob  # noqa: F401
+from app.models import Repository, CodeChunk, Question, AnalysisJob, SourceFile  # noqa: F401
 from app.config import settings
 
 config = context.config
 
+# SQLAlchemy 2.1 treats bare postgresql:// as psycopg3; normalize to psycopg2.
+sync_url = settings.DATABASE_URL_SYNC
+if sync_url.startswith("postgresql://"):
+    sync_url = sync_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+elif sync_url.startswith("postgres://"):
+    sync_url = sync_url.replace("postgres://", "postgresql+psycopg2://", 1)
+
 # Override sqlalchemy.url with our settings
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL_SYNC)
+config.set_main_option("sqlalchemy.url", sync_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://redis:6379/0"
     USE_CELERY: bool = False
 
+    # ── Local workspace (SQLite, no Postgres or Docker) ──
+    LOCAL_WORKSPACE_DIR: str = ""
+    ENABLE_LOCAL_STORE: bool = False
+
     # ── AI / Embeddings ──────────────────────────────────
     # Switch to Vertex AI in production or Gemini API Key in dev.
     GEMINI_API_KEY: str = ""
