@@ -1,3 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repolens"
+version = "2.0.0"
+description = "Evidence-first local Code Wiki, diagrams, and MCP workspace"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[project.scripts]
+repolens = "app.cli:main"
+
+# requirements.txt stays the single dependency list, shared with Docker and CI.
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+# The repository root holds other directories that are not Python packages.
+[tool.setuptools.packages.find]
+include = ["app*", "eval*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
